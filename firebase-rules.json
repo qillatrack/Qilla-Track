@@ -1,0 +1,32 @@
+{
+  "rules": {
+    "mouzas": {
+      ".read": true,
+      ".write": "auth != null"
+    },
+    "users": {
+      ".read": "auth != null",
+      ".write": "auth != null",
+      "$uid": {
+        ".read": true,
+        "deviceId": {
+          ".write": "auth != null || !data.exists() || data.val() == ''"
+        },
+        "deviceInfo": {
+          ".write": "auth != null || !data.exists() || data.val() == ''"
+        },
+        "devices": {
+          "$devId": {
+            ".write": "auth != null || !data.exists()",
+            "lastSeen": {
+              ".write": true
+            }
+          }
+        },
+        "lastSeen": {
+          ".write": true
+        }
+      }
+    }
+  }
+}
