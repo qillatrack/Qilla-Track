@@ -2,29 +2,81 @@
   "rules": {
     "mouzas": {
       ".read": true,
-      ".write": "auth != null"
+      ".write": "auth != null && auth.token.email != null && auth.token.email.toLowerCase() == 'qillatrack@gmail.com'"
     },
     "users": {
-      ".read": "auth != null",
-      ".write": "auth != null",
-      "$uid": {
-        ".read": true,
-        "deviceId": {
-          ".write": "auth != null || !data.exists() || data.val() == ''"
-        },
-        "deviceInfo": {
-          ".write": "auth != null || !data.exists() || data.val() == ''"
+      ".read": "auth != null && auth.token.email != null && auth.token.email.toLowerCase() == 'qillatrack@gmail.com'",
+      ".write": "auth != null && auth.token.email != null && auth.token.email.toLowerCase() == 'qillatrack@gmail.com'",
+      "$userKey": {
+        ".read": "auth != null && auth.token.email != null && (auth.token.email.toLowerCase() == 'qillatrack@gmail.com' || data.child('email').val() == auth.token.email.toLowerCase() || $userKey == auth.token.email.toLowerCase().replace('.', '_').replace('@', '_').replace('+', '_').replace('-', '_'))",
+        ".write": "auth != null && auth.token.email != null && (auth.token.email.toLowerCase() == 'qillatrack@gmail.com' || ((!data.exists() || (data.child('status').val() == 'pending' && data.child('blocked').val() != true && !data.child('allowedMouzas').exists())) && newData.exists() && $userKey == auth.token.email.toLowerCase().replace('.', '_').replace('@', '_').replace('+', '_').replace('-', '_') && newData.child('email').isString() && newData.child('email').val().toLowerCase() == auth.token.email.toLowerCase() && newData.child('status').val() == 'pending' && newData.child('blocked').val() == false && newData.child('endDate').val() == '' && newData.child('maxDevices').val() == 1 && !newData.child('allowedMouzas').exists() && !newData.child('role').exists() && !newData.child('paymentHistory').exists()))",
+        "lastSeen": {
+          ".write": "auth != null && auth.token.email != null && (auth.token.email.toLowerCase() == 'qillatrack@gmail.com' || (root.child('users').child($userKey).child('blocked').val() != true && (root.child('users').child($userKey).child('email').val() == auth.token.email.toLowerCase() || $userKey == auth.token.email.toLowerCase().replace('.', '_').replace('@', '_').replace('+', '_').replace('-', '_'))))"
         },
         "devices": {
           "$devId": {
-            ".write": "auth != null || !data.exists()",
+            ".write": "auth != null && auth.token.email != null && (auth.token.email.toLowerCase() == 'qillatrack@gmail.com' || (root.child('users').child($userKey).child('blocked').val() != true && (root.child('users').child($userKey).child('email').val() == auth.token.email.toLowerCase() || $userKey == auth.token.email.toLowerCase().replace('.', '_').replace('@', '_').replace('+', '_').replace('-', '_')) && newData.exists() && ((!data.exists() && newData.child('blocked').val() == false) || (data.exists() && data.child('blocked').val() != true && newData.child('blocked').val() != true))))",
             "lastSeen": {
-              ".write": true
+              ".write": "auth != null && auth.token.email != null && (auth.token.email.toLowerCase() == 'qillatrack@gmail.com' || (root.child('users').child($userKey).child('blocked').val() != true && root.child('users').child($userKey).child('devices').child($devId).child('blocked').val() != true && (root.child('users').child($userKey).child('email').val() == auth.token.email.toLowerCase() || $userKey == auth.token.email.toLowerCase().replace('.', '_').replace('@', '_').replace('+', '_').replace('-', '_'))))"
             }
           }
         },
-        "lastSeen": {
-          ".write": true
+        "notifications": {
+          ".write": "auth != null && auth.token.email != null && (auth.token.email.toLowerCase() == 'qillatrack@gmail.com' || root.child('users').child($userKey).child('email').val() == auth.token.email.toLowerCase() || $userKey == auth.token.email.toLowerCase().replace('.', '_').replace('@', '_').replace('+', '_').replace('-', '_'))"
+        },
+        "pendingRequestId": {
+          ".write": "auth != null && auth.token.email != null && (auth.token.email.toLowerCase() == 'qillatrack@gmail.com' || (root.child('users').child($userKey).child('blocked').val() != true && (root.child('users').child($userKey).child('email').val() == auth.token.email.toLowerCase() || $userKey == auth.token.email.toLowerCase().replace('.', '_').replace('@', '_').replace('+', '_').replace('-', '_'))))"
+        },
+        "requestedChaks": {
+          ".write": "auth != null && auth.token.email != null && (auth.token.email.toLowerCase() == 'qillatrack@gmail.com' || (root.child('users').child($userKey).child('blocked').val() != true && (root.child('users').child($userKey).child('email').val() == auth.token.email.toLowerCase() || $userKey == auth.token.email.toLowerCase().replace('.', '_').replace('@', '_').replace('+', '_').replace('-', '_'))))"
+        },
+        "district": {
+          ".write": "auth != null && auth.token.email != null && (auth.token.email.toLowerCase() == 'qillatrack@gmail.com' || (root.child('users').child($userKey).child('blocked').val() != true && (root.child('users').child($userKey).child('email').val() == auth.token.email.toLowerCase() || $userKey == auth.token.email.toLowerCase().replace('.', '_').replace('@', '_').replace('+', '_').replace('-', '_'))))"
+        },
+        "tehsil": {
+          ".write": "auth != null && auth.token.email != null && (auth.token.email.toLowerCase() == 'qillatrack@gmail.com' || (root.child('users').child($userKey).child('blocked').val() != true && (root.child('users').child($userKey).child('email').val() == auth.token.email.toLowerCase() || $userKey == auth.token.email.toLowerCase().replace('.', '_').replace('@', '_').replace('+', '_').replace('-', '_'))))"
+        },
+        "rejectionReason": {
+          ".write": "auth != null && auth.token.email != null && (auth.token.email.toLowerCase() == 'qillatrack@gmail.com' || (root.child('users').child($userKey).child('blocked').val() != true && (root.child('users').child($userKey).child('email').val() == auth.token.email.toLowerCase() || $userKey == auth.token.email.toLowerCase().replace('.', '_').replace('@', '_').replace('+', '_').replace('-', '_')) && newData.val() == ''))"
+        },
+        "status": {
+          ".write": "auth != null && auth.token.email != null && (auth.token.email.toLowerCase() == 'qillatrack@gmail.com' || (root.child('users').child($userKey).child('blocked').val() != true && (root.child('users').child($userKey).child('email').val() == auth.token.email.toLowerCase() || $userKey == auth.token.email.toLowerCase().replace('.', '_').replace('@', '_').replace('+', '_').replace('-', '_')) && newData.val() == 'pending'))"
+        },
+        "girdawariPin": {
+          ".write": "auth != null && auth.token.email != null && (auth.token.email.toLowerCase() == 'qillatrack@gmail.com' || (root.child('users').child($userKey).child('blocked').val() != true && (root.child('users').child($userKey).child('email').val() == auth.token.email.toLowerCase() || $userKey == auth.token.email.toLowerCase().replace('.', '_').replace('@', '_').replace('+', '_').replace('-', '_'))))"
+        },
+        "girdawariPinHash": {
+          ".write": "auth != null && auth.token.email != null && (auth.token.email.toLowerCase() == 'qillatrack@gmail.com' || (root.child('users').child($userKey).child('blocked').val() != true && (root.child('users').child($userKey).child('email').val() == auth.token.email.toLowerCase() || $userKey == auth.token.email.toLowerCase().replace('.', '_').replace('@', '_').replace('+', '_').replace('-', '_'))))"
+        },
+        "pinHash": {
+          ".write": "auth != null && auth.token.email != null && (auth.token.email.toLowerCase() == 'qillatrack@gmail.com' || (root.child('users').child($userKey).child('blocked').val() != true && (root.child('users').child($userKey).child('email').val() == auth.token.email.toLowerCase() || $userKey == auth.token.email.toLowerCase().replace('.', '_').replace('@', '_').replace('+', '_').replace('-', '_'))))"
+        },
+        "pin": {
+          ".write": "auth != null && auth.token.email != null && (auth.token.email.toLowerCase() == 'qillatrack@gmail.com' || (root.child('users').child($userKey).child('blocked').val() != true && (root.child('users').child($userKey).child('email').val() == auth.token.email.toLowerCase() || $userKey == auth.token.email.toLowerCase().replace('.', '_').replace('@', '_').replace('+', '_').replace('-', '_'))))"
+        }
+      }
+    },
+    "pendingRequests": {
+      ".read": "auth != null && auth.token.email != null && auth.token.email.toLowerCase() == 'qillatrack@gmail.com'",
+      ".write": "auth != null && auth.token.email != null && auth.token.email.toLowerCase() == 'qillatrack@gmail.com'",
+      "$reqId": {
+        ".read": "auth != null && auth.token.email != null && (auth.token.email.toLowerCase() == 'qillatrack@gmail.com' || data.child('email').val() == auth.token.email.toLowerCase() || data.child('userKey').val() == auth.token.email.toLowerCase().replace('.', '_').replace('@', '_').replace('+', '_').replace('-', '_'))",
+        ".write": "auth != null && auth.token.email != null && (auth.token.email.toLowerCase() == 'qillatrack@gmail.com' || (!data.exists() && newData.exists() && newData.child('email').isString() && newData.child('email').val().toLowerCase() == auth.token.email.toLowerCase() && newData.child('userKey').val() == auth.token.email.toLowerCase().replace('.', '_').replace('@', '_').replace('+', '_').replace('-', '_') && newData.child('status').val() == 'pending'))"
+      }
+    },
+    "announcements": {
+      ".read": "auth != null",
+      ".write": "auth != null && auth.token.email != null && auth.token.email.toLowerCase() == 'qillatrack@gmail.com'",
+      "$postId": {
+        "likes": {
+          "$userKey": {
+            ".write": "auth != null && auth.token.email != null && (auth.token.email.toLowerCase() == 'qillatrack@gmail.com' || (root.child('announcements').child($postId).exists() && $userKey == auth.token.email.toLowerCase().replace('.', '_').replace('@', '_').replace('+', '_').replace('-', '_')))"
+          }
+        },
+        "comments": {
+          "$commentId": {
+            ".write": "auth != null && auth.token.email != null && (auth.token.email.toLowerCase() == 'qillatrack@gmail.com' || (root.child('announcements').child($postId).exists() && !data.exists() && newData.exists() && newData.child('userKey').val() == auth.token.email.toLowerCase().replace('.', '_').replace('@', '_').replace('+', '_').replace('-', '_')))"
+          }
         }
       }
     }
