@@ -1,0 +1,3185 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
+  <title>Qilla Track — Control Panel</title>
+  <link rel="icon" type="image/png" href="./icon-192.png" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-database-compat.js"></script>
+
+  <script src="./firebase-config.js"></script>
+
+  <style>
+    :root {
+      --blue: #0d63b0;
+      --blue-dark: #1e3a8a;
+      --bg: #f1f5f9;
+      --card: #ffffff;
+      --text: #0f172a;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --green: #16a34a;
+      --red: #dc2626;
+      --amber: #d97706;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+    }
+
+    /* Admin Login Screen */
+    #adminAuth {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+    }
+    #adminAuth.hidden { display: none; }
+
+    .login-card {
+      width: 100%;
+      max-width: 400px;
+      background: #fff;
+      border-radius: 20px;
+      padding: 28px 24px;
+      box-shadow: 0 14px 40px rgba(15, 23, 42, 0.12);
+      border: 1px solid var(--border);
+      text-align: center;
+    }
+    .qt-admin-logo {
+      width: 82px;
+      height: 82px;
+      border-radius: 50%;
+      object-fit: cover;
+      border: 2px solid #eab308;
+      box-shadow: 0 6px 18px rgba(15, 23, 42, 0.22);
+      margin-bottom: 12px;
+      background: #000;
+    }
+    .login-card h1 { font-size: 22px; font-weight: 800; margin-bottom: 4px; }
+    .login-card p { font-size: 13px; color: var(--muted); margin-bottom: 18px; }
+
+    .alert {
+      display: none;
+      background: #fef2f2; border: 1px solid #fecaca; color: #991b1b;
+      border-radius: 10px; padding: 10px 12px; font-size: 12.5px; font-weight: 600;
+      text-align: left; margin-bottom: 14px; line-height: 1.45;
+    }
+    .alert.show { display: block; }
+
+    .field { text-align: left; margin-bottom: 12px; }
+    .field label { display: block; font-size: 11.5px; font-weight: 700; color: #334155; margin-bottom: 5px; text-transform: uppercase; }
+    .field input, .field select {
+      width: 100%; height: 42px; padding: 0 12px;
+      border: 1.5px solid #cbd5e1; border-radius: 9px;
+      font-size: 13.5px; outline: none; background: #f8fafc; color: var(--text);
+    }
+    .field input:focus, .field select:focus { border-color: var(--blue); background: #fff; }
+
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      padding: 10px 15px; border-radius: 10px; border: none;
+      font-size: 13px; font-weight: 700; cursor: pointer; text-decoration: none;
+      transition: opacity 0.15s, transform 0.1s;
+    }
+    .btn:active { transform: scale(0.98); }
+    .btn-primary { background: linear-gradient(180deg, #1d4ed8, #1e3a8a); color: #fff; }
+    .btn-green { background: #16a34a; color: #fff; }
+    .btn-red { background: #dc2626; color: #fff; }
+    .btn-amber { background: #f59e0b; color: #fff; }
+    .btn-light { background: #f1f5f9; color: #1e293b; border: 1px solid #cbd5e1; }
+    .btn-sm { padding: 6px 10px; font-size: 12px; border-radius: 8px; }
+    .btn-full { width: 100%; height: 44px; font-size: 14px; }
+
+    /* Admin Dashboard */
+    #adminApp { display: none; padding-bottom: 40px; }
+    #adminApp.visible { display: block; }
+
+    .header {
+      background: linear-gradient(180deg, #0f67b6, #0b589e);
+      color: #fff;
+      padding: 13px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.2);
+    }
+    .header-brand { display: flex; align-items: center; gap: 10px; }
+    .header-brand img { width: 38px; height: 38px; border-radius: 50%; border: 1.5px solid #eab308; background: #000; }
+    .header h2 { font-size: 16.5px; font-weight: 800; }
+    .header-sub { font-size: 11px; opacity: 0.88; }
+
+    .container { max-width: 980px; margin: 0 auto; padding: 14px; }
+
+    /* Stats Grid */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(135px, 1fr));
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+    .stat-box {
+      background: #fff; border: 1px solid var(--border); border-radius: 13px;
+      padding: 13px 14px; box-shadow: 0 2px 6px rgba(0, 0, 0, 0.04);
+    }
+    .stat-num { font-size: 24px; font-weight: 800; color: var(--blue); }
+    .stat-lbl { font-size: 11.5px; color: var(--muted); font-weight: 600; margin-top: 2px; }
+
+    /* Tabs */
+    .tabs {
+      display: flex; gap: 8px; margin-bottom: 16px;
+      background: #fff; padding: 5px; border-radius: 12px; border: 1px solid var(--border);
+    }
+    .tab-btn {
+      flex: 1; padding: 10px; border: none; border-radius: 9px;
+      background: transparent; color: var(--muted); font-size: 13.5px; font-weight: 700; cursor: pointer;
+    }
+    .tab-btn.active { background: var(--blue); color: #fff; }
+
+    .panel { display: none; }
+    .panel.active { display: block; }
+
+    .card {
+      background: #fff; border: 1px solid var(--border); border-radius: 15px;
+      padding: 16px; margin-bottom: 16px; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+    }
+    .card-title {
+      font-size: 15.5px; font-weight: 800; margin-bottom: 12px;
+      display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 10px;
+    }
+
+    .chak-checks {
+      display: flex; flex-wrap: wrap; gap: 8px; padding: 8px;
+      background: #f8fafc; border: 1px solid var(--border); border-radius: 10px;
+    }
+    .chak-chip {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 6px 10px; background: #fff; border: 1px solid #cbd5e1;
+      border-radius: 8px; font-size: 12.5px; font-weight: 600; cursor: pointer;
+    }
+    .chak-chip.checked {
+      background: #eff6ff; border-color: #2563eb; color: #1d4ed8;
+    }
+
+    /* Tehsil Selector & Search inside Allowed Chaks */
+    .allowed-wrap {
+      background: #f8fafc; border: 1px solid var(--border); border-radius: 11px;
+      padding: 10px; display: flex; flex-direction: column; gap: 10px;
+    }
+    .tehsil-btn-row {
+      display: flex; flex-wrap: wrap; gap: 8px; align-items: center;
+    }
+    .tehsil-pick-btn {
+      display: inline-flex; align-items: center; gap: 7px;
+      padding: 8px 13px; border-radius: 9px; border: 1.5px solid #cbd5e1;
+      background: #ffffff; color: #1e293b; font-size: 12.5px; font-weight: 700;
+      cursor: pointer; transition: all 0.15s;
+    }
+    .tehsil-pick-btn:hover { border-color: var(--blue); color: var(--blue); }
+    .tehsil-pick-btn.active {
+      background: var(--blue); border-color: var(--blue); color: #ffffff;
+      box-shadow: 0 3px 10px rgba(13, 99, 176, 0.25);
+    }
+    .tehsil-pick-btn.unassigned-btn {
+      border-color: #f59e0b; color: #b45309; background: #fffbeb;
+    }
+    .tehsil-pick-btn.unassigned-btn.active {
+      background: #d97706; border-color: #d97706; color: #ffffff;
+    }
+    .tehsil-count {
+      font-size: 11px; font-weight: 800; padding: 1px 6px; border-radius: 999px;
+      background: rgba(15, 23, 42, 0.08);
+    }
+    .tehsil-pick-btn.active .tehsil-count {
+      background: rgba(255, 255, 255, 0.24); color: #ffffff;
+    }
+    .selected-summary {
+      display: flex; flex-wrap: wrap; align-items: center; gap: 6px;
+      padding: 8px 10px; background: #eff6ff; border: 1px solid #bfdbfe;
+      border-radius: 9px; font-size: 12px; color: #1e40af;
+    }
+    .sel-pill {
+      display: inline-flex; align-items: center; gap: 5px;
+      background: #ffffff; border: 1px solid #93c5fd; color: #1d4ed8;
+      border-radius: 7px; padding: 3px 7px; font-size: 11.5px; font-weight: 700;
+    }
+    .sel-pill button {
+      border: none; background: #fee2e2; color: #b91c1c; border-radius: 4px;
+      width: 16px; height: 16px; font-size: 10px; font-weight: 800; cursor: pointer;
+      line-height: 1;
+    }
+    .tehsil-drawer {
+      background: #ffffff; border: 1.5px solid #bfdbfe; border-radius: 10px;
+      padding: 10px; display: flex; flex-direction: column; gap: 8px;
+    }
+    .tehsil-drawer-head {
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 8px; flex-wrap: wrap;
+    }
+    .tehsil-drawer-title {
+      font-size: 13px; font-weight: 800; color: #0d63b0;
+    }
+    .chak-search-input {
+      width: 100%; height: 38px !important; padding: 0 12px !important;
+      border: 1.5px solid #93c5fd !important; border-radius: 8px !important;
+      font-size: 13px !important; background: #f8fafc !important;
+    }
+    .chak-search-input:focus {
+      border-color: var(--blue) !important; background: #ffffff !important;
+    }
+    .tehsil-chak-list {
+      display: flex; flex-wrap: wrap; gap: 7px;
+      max-height: 220px; overflow-y: auto; padding: 4px 2px;
+    }
+    .tehsil-badge {
+      display: inline-block; font-size: 11px; font-weight: 700;
+      padding: 2px 8px; border-radius: 999px; margin-left: 6px; vertical-align: middle;
+    }
+    .tb-ryk { background: #dbeafe; color: #1d4ed8; }
+    .tb-sa { background: #dcfce7; color: #15803d; }
+    .tb-kp { background: #f3e8ff; color: #7e22ce; }
+    .tb-lp { background: #cffafe; color: #0e7490; }
+    .tb-none { background: #fef3c7; color: #b45309; }
+    .tehsil-inline-select {
+      height: 31px; padding: 0 8px; border-radius: 8px;
+      border: 1.5px solid #cbd5e1; background: #f8fafc; color: #0f172a;
+      font-size: 12px; font-weight: 700; cursor: pointer; outline: none;
+    }
+    .tehsil-inline-select.unset {
+      border-color: #f59e0b; background: #fffbeb; color: #b45309;
+    }
+    .mouza-filter-bar {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+      gap: 8px; margin-bottom: 12px;
+    }
+
+    /* User Cards */
+    .user-list { display: flex; flex-direction: column; gap: 10px; }
+    .user-card {
+      border: 1px solid var(--border); border-radius: 13px; padding: 14px;
+      background: #ffffff;
+    }
+    .user-top {
+      display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; flex-wrap: wrap;
+      margin-bottom: 8px;
+    }
+    .user-name { font-size: 15px; font-weight: 800; }
+    .user-email { font-size: 12.5px; color: var(--muted); }
+
+    .status-pill {
+      font-size: 11px; font-weight: 800; padding: 3px 9px; border-radius: 999px;
+      text-transform: uppercase;
+    }
+    .st-active { background: #dcfce7; color: #15803d; }
+    .st-expired { background: #fef3c7; color: #b45309; }
+    .st-blocked { background: #fee2e2; color: #b91c1c; }
+
+    .user-meta {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 6px 12px; font-size: 12px; color: #334155;
+      background: #f8fafc; padding: 9px 11px; border-radius: 9px; margin-bottom: 10px;
+    }
+    .user-meta b { color: #0f172a; }
+
+    .user-actions { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+
+    .dev-list {
+      display: flex; flex-direction: column; gap: 6px;
+      margin-bottom: 10px;
+    }
+    .dev-row {
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 8px; flex-wrap: wrap;
+      background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 9px;
+      padding: 7px 10px; font-size: 12px;
+    }
+    .dev-row.dev-blocked {
+      background: #fef2f2; border-color: #fecaca;
+    }
+    .dev-id {
+      font-family: monospace; font-weight: 800; color: #0f172a;
+      background: #e2e8f0; padding: 2px 7px; border-radius: 5px; font-size: 12px;
+    }
+    .dev-meta { color: #475569; font-size: 11.5px; }
+    .limit-select {
+      height: 30px; padding: 0 8px; border-radius: 8px;
+      border: 1px solid #cbd5e1; background: #eff6ff; color: #1d4ed8;
+      font-size: 12px; font-weight: 700; cursor: pointer; outline: none;
+    }
+
+    /* Mouza List */
+    .mouza-card {
+      border: 1px solid var(--border); border-radius: 12px; padding: 13px; margin-bottom: 10px;
+      background: #fff;
+    }
+    .mouza-head {
+      display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap;
+    }
+    .murabba-tags {
+      display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px;
+      max-height: 220px; overflow-y: auto; padding-top: 8px; border-top: 1px solid #f1f5f9;
+    }
+    .m-tag {
+      display: inline-flex; align-items: center; gap: 6px;
+      background: #f1f5f9; border: 1px solid #cbd5e1; border-radius: 7px;
+      padding: 4px 8px; font-size: 12px; font-weight: 700;
+    }
+    .m-tag button {
+      border: none; background: #fee2e2; color: #b91c1c; border-radius: 4px;
+      width: 18px; height: 18px; font-size: 11px; font-weight: 800; cursor: pointer;
+    }
+
+    .toast {
+      position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%);
+      background: #0f172a; color: #fff; padding: 10px 18px; border-radius: 999px;
+      font-size: 13px; font-weight: 600; z-index: 9999; opacity: 0; pointer-events: none;
+      transition: opacity 0.2s; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+    }
+    .toast.show { opacity: 1; }
+
+    /* Reset Girdawari Modal */
+    .adm-modal-bg {
+      position: fixed; inset: 0; background: rgba(15, 23, 42, 0.52);
+      z-index: 3000; display: none; align-items: center; justify-content: center; padding: 16px;
+    }
+    .adm-modal-bg.open { display: flex; }
+    .adm-modal-card {
+      width: 100%; max-width: 400px; background: #fff; border-radius: 16px;
+      padding: 18px; box-shadow: 0 18px 46px rgba(15, 23, 42, 0.35); border: 1px solid var(--border);
+    }
+    .adm-modal-head {
+      display: flex; align-items: center; justify-content: space-between;
+      margin-bottom: 10px; padding-bottom: 8px; border-bottom: 1px solid #f1f5f9;
+    }
+    .adm-modal-head h3 { font-size: 15.5px; font-weight: 800; color: #0f172a; }
+    .btn-purple { background: #7c3aed; color: #fff; }
+
+    /* ==================== v11 ADMIN REQUESTS, JSON IMPORT & BROADCAST POSTS ==================== */
+    .tab-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 20px;
+      height: 20px;
+      padding: 0 6px;
+      border-radius: 999px;
+      background: #dc2626;
+      color: #ffffff;
+      font-size: 11px;
+      font-weight: 800;
+      margin-left: 5px;
+    }
+    .tab-badge.zero { display: none; }
+    .req-card {
+      border: 1.5px solid #e2e8f0;
+      border-radius: 14px;
+      padding: 14px 16px;
+      background: #ffffff;
+      margin-bottom: 12px;
+      box-shadow: 0 2px 10px rgba(15, 23, 42, 0.05);
+    }
+    .req-card.st-pending { border-left: 5px solid #f59e0b; }
+    .req-card.st-approved { border-left: 5px solid #16a34a; }
+    .req-card.st-rejected { border-left: 5px solid #dc2626; }
+    .req-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 10px;
+    }
+    .req-type-pill {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 800;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: #dbeafe;
+      color: #1d4ed8;
+      margin-right: 6px;
+    }
+    .req-type-pill.renew { background: #fef3c7; color: #b45309; }
+    .req-type-pill.upgrade { background: #f3e8ff; color: #6d28d9; }
+    .req-body-grid {
+      display: grid;
+      grid-template-columns: 1fr 140px;
+      gap: 14px;
+      align-items: start;
+    }
+    @media (max-width: 640px) {
+      .req-body-grid { grid-template-columns: 1fr; }
+    }
+    .req-thumb {
+      width: 100%;
+      max-height: 150px;
+      object-fit: cover;
+      border-radius: 10px;
+      border: 1.5px solid #cbd5e1;
+      cursor: pointer;
+      display: block;
+    }
+    .req-chaks-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      margin: 7px 0;
+    }
+    .req-chak-pill {
+      background: #ede9fe;
+      color: #5b21b6;
+      font-size: 11.5px;
+      font-weight: 800;
+      padding: 3px 8px;
+      border-radius: 999px;
+    }
+    .img-zoom-modal {
+      display: none;
+      position: fixed;
+      inset: 0;
+      z-index: 9000;
+      background: rgba(2, 6, 23, 0.86);
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .img-zoom-modal.open { display: flex; }
+    .img-zoom-modal img {
+      max-width: 95vw;
+      max-height: 90vh;
+      border-radius: 12px;
+      box-shadow: 0 18px 50px rgba(0, 0, 0, 0.55);
+    }
+    .post-adm-card {
+      border: 1.5px solid #e2e8f0;
+      border-radius: 14px;
+      padding: 14px 16px;
+      background: #ffffff;
+      margin-bottom: 12px;
+    }
+    .post-adm-comments {
+      margin-top: 10px;
+      padding-top: 8px;
+      border-top: 1px dashed #cbd5e1;
+    }
+    .post-adm-cmt {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 8px;
+      background: #f8fafc;
+      border-radius: 8px;
+      padding: 7px 10px;
+      margin-bottom: 6px;
+      font-size: 12px;
+    }
+
+
+    /* ==================== v14 MAINTENANCE BUTTON, PAYMENT SETTINGS & PAYMENT HISTORY ==================== */
+    .btn-maint-off {
+      background: rgba(255, 255, 255, 0.16);
+      color: #ffffff;
+      border: 1.5px solid rgba(255, 255, 255, 0.45);
+    }
+    .btn-maint-on {
+      background: #dc2626;
+      color: #ffffff;
+      border: 1.5px solid #fde047;
+      box-shadow: 0 0 12px rgba(250, 204, 21, 0.6);
+      animation: maintPulse 1.5s infinite;
+    }
+    @keyframes maintPulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.78; }
+    }
+    .tabs {
+      flex-wrap: wrap;
+    }
+    .pay-record-bar {
+      background: linear-gradient(90deg, #ecfdf5 0%, #eff6ff 100%);
+      border: 1px solid #a7f3d0;
+      border-radius: 9px;
+      padding: 8px 11px;
+      margin-bottom: 10px;
+      font-size: 12.2px;
+      color: #065f46;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .pay-hist-row {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-left: 4px solid #16a34a;
+      border-radius: 10px;
+      padding: 9px 11px;
+      margin-bottom: 8px;
+      font-size: 12.5px;
+      line-height: 1.55;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 8px;
+    }
+    .settings-slot-card {
+      background: #f8fafc;
+      border: 1.5px solid #cbd5e1;
+      border-radius: 13px;
+      padding: 13px 14px;
+      margin-bottom: 14px;
+    }
+    .settings-slot-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 10px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid #e2e8f0;
+      font-size: 14px;
+      font-weight: 800;
+      color: #0d63b0;
+    }
+    .toggle-lbl {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 12.5px;
+      font-weight: 800;
+      color: #0f172a;
+      cursor: pointer;
+      background: #ffffff;
+      border: 1.5px solid #93c5fd;
+      padding: 5px 10px;
+      border-radius: 999px;
+    }
+
+
+    /* Password Input Wrap (Admin New User Creation) */
+    .pass-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+    .pass-wrap input {
+      padding-right: 54px;
+    }
+    .pass-eye-btn {
+      position: absolute;
+      right: 8px;
+      border: none;
+      background: #e2e8f0;
+      color: #334155;
+      border-radius: 6px;
+      padding: 4px 8px;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    /* KML Upload Mode Tabs & Bulk Preview */
+    .kml-mode-bar {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 12px;
+      flex-wrap: wrap;
+    }
+    .kml-mode-btn {
+      padding: 8px 14px;
+      border-radius: 9px;
+      border: 1.5px solid #cbd5e1;
+      background: #f8fafc;
+      color: #334155;
+      font-size: 12.5px;
+      font-weight: 800;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .kml-mode-btn.active {
+      background: var(--blue);
+      border-color: var(--blue);
+      color: #ffffff;
+      box-shadow: 0 3px 10px rgba(13, 99, 176, 0.25);
+    }
+    .bulk-preview-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      max-height: 260px;
+      overflow-y: auto;
+      margin: 10px 0;
+      padding: 8px;
+      background: #f8fafc;
+      border: 1px solid #cbd5e1;
+      border-radius: 10px;
+    }
+    .bulk-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-left: 4px solid #16a34a;
+      border-radius: 8px;
+      padding: 7px 10px;
+      font-size: 12px;
+    }
+    .bulk-row.invalid {
+      border-left-color: #dc2626;
+      background: #fef2f2;
+    }
+    .bulk-chak-input {
+      height: 30px;
+      padding: 0 8px;
+      border: 1.5px solid #93c5fd;
+      border-radius: 7px;
+      font-size: 12.5px;
+      font-weight: 800;
+      color: #0f172a;
+      background: #ffffff;
+      width: 170px;
+      max-width: 100%;
+    }
+
+    /* Secret Access Gate (Blocks unauthorized access before Firebase Login) */
+    #secretGate {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+      background: linear-gradient(135deg, #0f172a 0%, #1e293b 55%, #0b5d63 100%);
+    }
+    #secretGate.hidden { display: none; }
+    .gate-card {
+      width: 100%;
+      max-width: 380px;
+      background: #ffffff;
+      border-radius: 22px;
+      padding: 28px 24px;
+      box-shadow: 0 22px 54px rgba(0, 0, 0, 0.38);
+      text-align: center;
+    }
+    .gate-code-input {
+      width: 100%;
+      height: 52px;
+      border: 2px solid #cbd5e1;
+      border-radius: 12px;
+      font-family: monospace;
+      font-size: 24px;
+      font-weight: 800;
+      letter-spacing: 8px;
+      text-align: center;
+      color: #0f172a;
+      background: #f8fafc;
+      outline: none;
+    }
+    .gate-code-input:focus {
+      border-color: #0d63b0;
+      background: #ffffff;
+    }
+    .new-user-share-bar {
+      display: none;
+      margin-top: 12px;
+      background: #ecfdf5;
+      border: 1.5px solid #86efac;
+      border-radius: 11px;
+      padding: 10px 12px;
+      font-size: 12.5px;
+      color: #065f46;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .new-user-share-bar.show { display: flex; }
+    .btn-teal { background: #0d9488; color: #fff; }
+  </style>
+</head>
+<body>
+
+  <!-- ==================== STEP 1: SECRET ACCESS GATE ==================== -->
+  <div id="secretGate">
+    <div class="gate-card">
+      <img src="./icon-192.png" alt="Qilla Track Logo" class="qt-admin-logo" />
+      <h1 style="font-size:21px;font-weight:800;margin-bottom:4px;color:#0f172a;">🔒 Restricted Access</h1>
+      <p style="font-size:12.5px;color:#64748b;margin-bottom:16px;">Enter Secret Access Code to continue</p>
+
+      <div class="alert" id="gateAlert"></div>
+
+      <form id="secretGateForm" autocomplete="off">
+        <div class="field" style="margin-bottom:14px;">
+          <label style="text-align:center;">Access Code</label>
+          <input type="password" id="secretGateInput" class="gate-code-input" inputmode="numeric" pattern="[0-9]*" maxlength="10" placeholder="••••••" autocomplete="off" required />
+        </div>
+        <button type="submit" class="btn btn-primary btn-full" id="gateUnlockBtn">🔓 Verify Code</button>
+      </form>
+
+      <div style="margin-top:14px;">
+        <a href="./index.html" style="font-size:12.5px;color:#0d63b0;font-weight:700;text-decoration:none;">← Back to Qilla Track App</a>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== STEP 2: ADMIN LOGIN (NO FORGOT PASSWORD) ==================== -->
+  <div id="adminAuth" class="hidden">
+    <div class="login-card">
+      <img src="./icon-192.png" alt="Qilla Track Logo" class="qt-admin-logo" />
+      <h1>Qilla Track Admin</h1>
+      <p>Authorized Administrator Sign In</p>
+
+      <div class="alert" id="adminAlert"></div>
+
+      <form id="adminLoginForm" autocomplete="on">
+        <div class="field">
+          <label>Admin Email</label>
+          <input type="email" id="adminEmail" placeholder="Enter admin email" value="" required />
+        </div>
+        <div class="field">
+          <label>Admin Password</label>
+          <div class="pass-wrap">
+            <input type="password" id="adminPass" placeholder="Enter admin password" required />
+            <button type="button" class="pass-eye-btn" id="toggleAdminPassBtn">Show</button>
+          </div>
+        </div>
+        <button type="submit" class="btn btn-primary btn-full" id="adminLoginBtn">Sign In to Admin Panel</button>
+      </form>
+
+      <div style="margin-top:14px;display:flex;justify-content:space-between;align-items:center;">
+        <a href="./index.html" style="font-size:12.5px;color:#0d63b0;font-weight:700;text-decoration:none;">← Back to App</a>
+        <button type="button" id="relockGateBtn" style="border:none;background:none;font-size:12px;color:#64748b;font-weight:700;cursor:pointer;">🔒 Lock Gate</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== ADMIN DASHBOARD ==================== -->
+  <div id="adminApp">
+    <header class="header">
+      <div class="header-brand">
+        <img src="./icon-192.png" alt="Qilla Track" />
+        <div>
+          <h2>Qilla Track Admin Panel</h2>
+          <div class="header-sub" id="adminSignedAs">Admin</div>
+        </div>
+      </div>
+      <div style="display:flex;gap:7px;flex-wrap:wrap;justify-content:flex-end;">
+        <button type="button" class="btn btn-sm btn-green" id="adminWaBtn" title="Set Admin WhatsApp Number for Client Forgot Password">💬 WhatsApp</button>
+        <button type="button" class="btn btn-sm btn-maint-off" id="maintToggleBtn" title="Turn Temporary Maintenance Mode ON or OFF for all Clients">🛠️ Maintenance: OFF</button>
+        <a href="./index.html" class="btn btn-light btn-sm">🗺️ Open Map</a>
+        <button class="btn btn-red btn-sm" id="adminLogoutBtn">Logout</button>
+      </div>
+    </header>
+
+    <div class="container">
+      <!-- Live Stats -->
+      <div class="stats-grid">
+        <div class="stat-box"><div class="stat-num" id="stTotalUsers">0</div><div class="stat-lbl">Total Users</div></div>
+        <div class="stat-box"><div class="stat-num" style="color:#16a34a;" id="stActiveUsers">0</div><div class="stat-lbl">Active Users</div></div>
+        <div class="stat-box"><div class="stat-num" style="color:#0284c7;" id="stDevices">0</div><div class="stat-lbl">Active Devices</div></div>
+        <div class="stat-box"><div class="stat-num" style="color:#dc2626;" id="stBlocked">0</div><div class="stat-lbl">Blocked / Expired</div></div>
+        <div class="stat-box"><div class="stat-num" style="color:#7c3aed;" id="stMouzas">0</div><div class="stat-lbl">Total Chaks (Mouzas)</div></div>
+      </div>
+
+      <!-- Tabs -->
+      <div class="tabs">
+        <button class="tab-btn active" data-tab="users">👥 Users &amp; Devices</button>
+        <button class="tab-btn" data-tab="mouzas">🗺️ Chaks (Mouzas) &amp; KML</button>
+        <button class="tab-btn" data-tab="posts">📢 Posts &amp; Broadcasts</button>
+      </div>
+
+      <!-- ==================== TAB 1: USERS & ACCESS ==================== -->
+      <div class="panel active" id="tab_users">
+        <div class="card">
+          <div class="card-title">
+            <span id="userFormTitle">➕ Add / Edit User Access</span>
+            <button class="btn btn-light btn-sm" id="resetFormBtn" style="display:none;">Cancel Edit</button>
+          </div>
+          <form id="userForm">
+            <input type="hidden" id="editUserKey" />
+            <div class="form-grid">
+              <div class="field">
+                <label>Full Name *</label>
+                <input type="text" id="uName" placeholder="e.g. Ali Ahmad" required />
+              </div>
+              <div class="field">
+                <label>Father Name (Waldiyat)</label>
+                <input type="text" id="uFather" placeholder="e.g. Muhammad Akram" />
+              </div>
+              <div class="field">
+                <label>Mobile Number (Login ID — 11 Digits) *</label>
+                <input type="tel" id="uMobile" inputmode="numeric" pattern="[0-9]*" maxlength="11" placeholder="03001234567" required />
+              </div>
+              <div class="field" id="uPasswordField">
+                <label>Login Password (4–11 Digits, 0-9 Only) *</label>
+                <div class="pass-wrap">
+                  <input type="password" id="uPassword" inputmode="numeric" pattern="[0-9]*" minlength="4" maxlength="11" placeholder="4 to 11 digits (e.g. 786123)" autocomplete="new-password" />
+                  <button type="button" class="pass-eye-btn" id="toggleUPassBtn">Show</button>
+                </div>
+              </div>
+              <div class="field">
+                <label>Alternate WhatsApp (Optional)</label>
+                <input type="tel" id="uPhone" inputmode="numeric" pattern="[0-9]*" maxlength="11" placeholder="Same as Login Mobile if empty" />
+              </div>
+              <div class="field">
+                <label>District (Punjab)</label>
+                <select id="uDistrict"></select>
+              </div>
+              <div class="field">
+                <label>Tehsil</label>
+                <select id="uTehsil"></select>
+              </div>
+              <div class="field">
+                <label>Subscription Duration</label>
+                <select id="uSubType">
+                  <option value="1 Month">1 Month (30 Days)</option>
+                  <option value="2 Months">2 Months (60 Days)</option>
+                  <option value="3 Months">3 Months (90 Days)</option>
+                  <option value="4 Months">4 Months (120 Days)</option>
+                  <option value="5 Months">5 Months (150 Days)</option>
+                  <option value="6 Months">6 Months (180 Days)</option>
+                  <option value="7 Months">7 Months (210 Days)</option>
+                  <option value="8 Months">8 Months (240 Days)</option>
+                  <option value="9 Months">9 Months (270 Days)</option>
+                  <option value="10 Months">10 Months (300 Days)</option>
+                  <option value="11 Months">11 Months (330 Days)</option>
+                  <option value="12 Months">12 Months (360 Days)</option>
+                  <option value="Lifetime">Lifetime (Unlimited)</option>
+                </select>
+              </div>
+              <div class="field">
+                <label>Start Date</label>
+                <input type="date" id="uStart" required />
+              </div>
+              <div class="field">
+                <label>End Date (Expiry)</label>
+                <input type="date" id="uEnd" required />
+              </div>
+              <div class="field">
+                <label>Device Limit (Max Devices) *</label>
+                <select id="uMaxDevices">
+                  <option value="1">1 Device (Single Mobile)</option>
+                  <option value="2">2 Devices</option>
+                  <option value="3">3 Devices</option>
+                  <option value="4">4 Devices</option>
+                  <option value="5">5 Devices</option>
+                  <option value="6">6 Devices</option>
+                  <option value="7">7 Devices</option>
+                  <option value="8">8 Devices</option>
+                  <option value="9">9 Devices</option>
+                  <option value="10">10 Devices</option>
+                  <option value="999">Unlimited Devices</option>
+                </select>
+              </div>
+
+            </div>
+
+            <div class="field" style="margin-top:8px;">
+              <label>Allowed Chaks (Mouzas) — Filter by District &amp; Tehsil</label>
+              <div class="allowed-wrap" id="uMouzaChecks"></div>
+            </div>
+
+            <button type="submit" class="btn btn-green" id="saveUserBtn">💾 Save User Access</button>
+          </form>
+          <div class="new-user-share-bar" id="newUserShareBar">
+            <span id="newUserShareText"></span>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;">
+              <button type="button" class="btn btn-green btn-sm" id="newUserSendWaBtn">💬 Send Login on WhatsApp</button>
+              <button type="button" class="btn btn-light btn-sm" id="closeNewUserShareBtn">✕</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">
+            <span>📋 All Registered Users &amp; Devices</span>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+              <input type="text" id="userSearchInput" placeholder="Search name, mobile number or Device ID..." style="height:34px;padding:0 10px;border:1px solid #cbd5e1;border-radius:8px;font-size:12.5px;width:215px;max-width:100%;" />
+              <button type="button" class="btn btn-red btn-sm" id="clearAllUsersBtn" title="Delete all old clients from Qilla Track">🗑️ Clear All Users</button>
+            </div>
+          </div>
+          <div class="user-list" id="userList">
+            <div style="color:#64748b;font-size:13px;">Loading users...</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ==================== TAB 3: MOUZAS & KML MANAGER ==================== -->
+      <div class="panel" id="tab_mouzas">
+        <div class="card">
+          <div class="card-title">
+            <span>☁️ Upload / Update Chak (Mouza) from KML File</span>
+          </div>
+
+          <div class="kml-mode-bar">
+            <button type="button" class="kml-mode-btn active" id="kmlModeSingleBtn">📄 Single KML Upload</button>
+            <button type="button" class="kml-mode-btn" id="kmlModeBulkBtn">📚 Multiple (Bulk) KML Upload</button>
+          </div>
+
+          <!-- Shared District & Tehsil -->
+          <div class="form-grid" style="margin-bottom:4px;">
+            <div class="field">
+              <label>Select District (Punjab) *</label>
+              <select id="kDistrict"></select>
+            </div>
+            <div class="field">
+              <label>Select Tehsil *</label>
+              <select id="kTehsil"></select>
+            </div>
+          </div>
+
+          <!-- SINGLE KML MODE -->
+          <div id="kmlSingleSection">
+            <div class="form-grid">
+              <div class="field">
+                <label>Select .KML File *</label>
+                <input type="file" id="kFileInput" accept=".kml" style="padding-top:8px;" />
+              </div>
+              <div class="field">
+                <label>Chak / Mouza Name * (Auto from File — Editable)</label>
+                <input type="text" id="kChakId" placeholder="File select karte hi naam aa jayega (e.g. 159-P)" />
+              </div>
+            </div>
+            <div id="kmlPreviewBox" style="display:none;background:#eff6ff;border:1px solid #bfdbfe;border-radius:10px;padding:10px 12px;margin:10px 0;font-size:12.5px;color:#1e40af;"></div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <button class="btn btn-green" id="saveKmlBtn" disabled>☁️ Save Chak to Cloud</button>
+              <button class="btn btn-primary" id="mergeKmlBtn" disabled>➕ Merge Murabbas into Existing Chak</button>
+            </div>
+          </div>
+
+          <!-- MULTIPLE (BULK) KML MODE -->
+          <div id="kmlBulkSection" style="display:none;">
+            <div class="field">
+              <label>Select Multiple .KML Files * (Har File ka Naam Khud Chak Name Ban Jayega)</label>
+              <input type="file" id="kBulkFilesInput" accept=".kml" multiple style="padding-top:8px;" />
+            </div>
+            <div id="kmlBulkSummary" style="display:none;background:#eff6ff;border:1px solid #bfdbfe;border-radius:10px;padding:10px 12px;margin:8px 0;font-size:12.5px;color:#1e40af;"></div>
+            <div class="bulk-preview-list" id="kmlBulkPreviewList" style="display:none;"></div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+              <button type="button" class="btn btn-green" id="saveBulkKmlBtn" disabled>☁️ Upload All Chaks to Cloud</button>
+              <button type="button" class="btn btn-light btn-sm" id="clearBulkKmlBtn" style="display:none;">✕ Clear Selection</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">
+            <span>🗺️ Active Chaks (Mouzas) in Cloud <span style="font-size:11px;font-weight:700;color:#15803d;background:#dcfce7;padding:2px 7px;border-radius:999px;margin-left:4px;">⚡ Lazy Load</span></span>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+              <button type="button" class="btn btn-light btn-sm" id="syncIndexBtn" title="Rebuild Lazy Load Index from Cloud Chaks">🔄 Sync Index</button>
+              <select id="mouzaDistrictFilter" style="height:34px;padding:0 10px;border:1px solid #cbd5e1;border-radius:8px;font-size:12.5px;font-weight:700;"></select>
+              <input type="text" id="mouzaManagerSearch" placeholder="Search Chak / Mouza..." style="height:34px;padding:0 10px;border:1px solid #cbd5e1;border-radius:8px;font-size:12.5px;width:200px;max-width:100%;" />
+            </div>
+          </div>
+          <div class="mouza-filter-bar" id="mouzaTehsilFilterBar"></div>
+          <div id="mouzaManagerList">Loading...</div>
+        </div>
+      </div>
+
+      <!-- ==================== TAB 4: BROADCAST POSTS & ANNOUNCEMENTS ==================== -->
+      <div class="panel" id="tab_posts">
+        <div class="card">
+          <div class="card-title">
+            <span>📢 Publish New Post / Notification to All Clients</span>
+          </div>
+          <form id="postForm">
+            <div class="field" style="margin-bottom:10px;">
+              <label>Post Title (عنوان) *</label>
+              <input type="text" id="postTitleInput" placeholder="e.g. New Update / نئی اپڈیٹ کا اعلان" required />
+            </div>
+            <div class="field" style="margin-bottom:12px;">
+              <label>Message (پیغام) *</label>
+              <textarea id="postMsgInput" rows="4" style="width:100%;padding:10px 12px;border:1.5px solid #cbd5e1;border-radius:10px;font-size:13.5px;font-family:inherit;" placeholder="Tamam clients ke liye apna message likhein (Urdu ya English)..." required></textarea>
+            </div>
+            <button type="submit" class="btn btn-green" id="publishPostBtn">🚀 Publish to All Clients' Notification Bar</button>
+          </form>
+        </div>
+
+        <div class="card">
+          <div class="card-title">
+            <span>📰 Published Posts (Live Likes &amp; Comments)</span>
+          </div>
+          <div id="adminPostsList">
+            <div style="color:#64748b;font-size:13px;">Loading posts...</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Reset Girdawari Modal -->
+  <div class="adm-modal-bg" id="resetGirdawariModal">
+    <div class="adm-modal-card">
+      <div class="adm-modal-head">
+        <h3>🔄 Reset Client Girdawari</h3>
+        <button type="button" class="btn btn-light btn-sm" id="closeResetGirdBtn" style="padding:4px 9px;">✕</button>
+      </div>
+      <div id="resetGirdUserInfo" style="font-size:12.5px;color:#475569;margin-bottom:12px;line-height:1.5;"></div>
+      <div class="field">
+        <label>Select Chak to Reset</label>
+        <select id="resetGirdChakSelect"></select>
+      </div>
+      <div style="font-size:11.5px;color:#b45309;background:#fffbeb;border:1px solid #fde68a;border-radius:8px;padding:8px 10px;margin-bottom:12px;line-height:1.45;">
+        ⚠️ Sirf muntakhib Chak ki Girdawari client ke mobile se reset hogi. Baqi Chaks, subscription aur login safe rahenge.
+      </div>
+      <div style="display:flex;gap:8px;justify-content:flex-end;">
+        <button type="button" class="btn btn-light btn-sm" id="cancelResetGirdBtn">Cancel</button>
+        <button type="button" class="btn btn-red btn-sm" id="confirmResetGirdBtn">🔄 Confirm Reset</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Set New Password Modal (4-11 Numeric Digits + 1-Click WhatsApp Send) -->
+  <div class="adm-modal-bg" id="setPassModal">
+    <div class="adm-modal-card" style="max-width:440px;">
+      <div class="adm-modal-head">
+        <h3>🔑 Set New Client Password</h3>
+        <button type="button" class="btn btn-light btn-sm" id="closeSetPassBtn" style="padding:4px 9px;">✕</button>
+      </div>
+      <div id="setPassUserInfo" style="font-size:12.5px;color:#0f172a;background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:9px 11px;margin-bottom:11px;line-height:1.55;"></div>
+
+      <div style="font-size:12px;color:#92400e;background:#fffbeb;border:1px solid #fde68a;border-radius:10px;padding:9px 11px;margin-bottom:12px;line-height:1.55;">
+        <b>Step 1:</b> Firebase Console → Authentication mein ja kar is number (<code id="setPassAuthEmailTag" style="font-weight:800;"></code>) ka purana account <b>Delete</b> karein (is se client ke Chaks aur Girdawari safe rahenge).<br/>
+        <div style="margin-top:6px;display:flex;gap:6px;flex-wrap:wrap;">
+          <a href="https://console.firebase.google.com/project/qilla-track/authentication/users" target="_blank" rel="noopener" class="btn btn-light btn-sm" style="font-size:11.5px;padding:5px 9px;">🔗 Open Firebase Auth</a>
+          <button type="button" class="btn btn-light btn-sm" id="copyAuthEmailBtn" style="font-size:11.5px;padding:5px 9px;">📋 Copy Auth ID</button>
+        </div>
+      </div>
+
+      <form id="setPassForm" autocomplete="off">
+        <div class="field">
+          <label>Step 2: New Password (4–11 Digits, 0–9 Only) *</label>
+          <div style="display:flex;gap:6px;">
+            <div class="pass-wrap" style="flex:1;">
+              <input type="text" id="rstNewPassInput" inputmode="numeric" pattern="[0-9]*" minlength="4" maxlength="11" placeholder="e.g. 786123" required />
+            </div>
+            <button type="button" class="btn btn-light btn-sm" id="genRandPassBtn" title="Generate 6-digit password">🎲 Random</button>
+          </div>
+        </div>
+
+        <div id="setPassMsgBox" style="display:none;font-size:12px;font-weight:700;padding:9px 11px;border-radius:9px;margin-bottom:11px;line-height:1.5;"></div>
+
+        <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;">
+          <button type="button" class="btn btn-light btn-sm" id="cancelSetPassBtn">Close</button>
+          <button type="submit" class="btn btn-primary btn-sm" id="confirmSetPassBtn">💾 Save New Password</button>
+          <button type="button" class="btn btn-green btn-sm" id="sendNewPassWaBtn" style="display:none;">💬 Send on WhatsApp</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Admin WhatsApp Number Modal (For Client Forgot Password Button) -->
+  <div class="adm-modal-bg" id="adminWaModal">
+    <div class="adm-modal-card" style="max-width:400px;">
+      <div class="adm-modal-head">
+        <h3>💬 Admin WhatsApp Number</h3>
+        <button type="button" class="btn btn-light btn-sm" id="closeAdminWaBtn" style="padding:4px 9px;">✕</button>
+      </div>
+      <p style="font-size:12.5px;color:#475569;margin-bottom:12px;line-height:1.5;">
+        Jab koi client apna password bhool kar <b>Forgot Password</b> dabayega, to seedha is WhatsApp number par message aayega.
+      </p>
+      <div class="field">
+        <label>Your WhatsApp Number (11 Digits)</label>
+        <input type="tel" id="adminWaInput" inputmode="numeric" pattern="[0-9]*" maxlength="12" placeholder="03001234567" />
+      </div>
+      <div style="display:flex;gap:8px;justify-content:flex-end;">
+        <button type="button" class="btn btn-light btn-sm" id="cancelAdminWaBtn">Cancel</button>
+        <button type="button" class="btn btn-green btn-sm" id="saveAdminWaBtn">💾 Save WhatsApp</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const PUNJAB_DISTRICTS = {"Attock": ["Attock", "Fateh Jang", "Hasan Abdal", "Hazro", "Jand", "Pindi Gheb"], "Bahawalnagar": ["Bahawalnagar", "Chishtian", "Fort Abbas", "Haroonabad", "Minchinabad"], "Bahawalpur": ["Ahmadpur East", "Bahawalpur City", "Bahawalpur Saddar", "Hasilpur", "Khairpur Tamewali", "Yazman"], "Bhakkar": ["Bhakkar", "Darya Khan", "Kallur Kot", "Mankera"], "Chakwal": ["Chakwal", "Choa Saidan Shah", "Kallar Kahar"], "Chiniot": ["Bhowana", "Chiniot", "Lalian"], "Dera Ghazi Khan": ["Dera Ghazi Khan", "De-Excluded Area D.G. Khan", "Kot Chutta"], "Faisalabad": ["Chak Jhumra", "Faisalabad City", "Faisalabad Saddar", "Jaranwala", "Samundri", "Tandlianwala"], "Gujranwala": ["Gujranwala City", "Gujranwala Saddar", "Kamoke", "Nowshera Virkan"], "Gujrat": ["Gujrat", "Kharian", "Sarai Alamgir"], "Hafizabad": ["Hafizabad", "Pindi Bhattian"], "Jhang": ["18-Hazari", "Ahmadpur Sial", "Jhang", "Shorkot"], "Jhelum": ["Dina", "Jhelum", "Pind Dadan Khan", "Sohawa"], "Kasur": ["Chunian", "Kasur", "Kot Radha Kishan", "Pattoki"], "Khanewal": ["Jahanian", "Kabirwala", "Khanewal", "Mian Channu"], "Khushab": ["Khushab", "Noorpur Thal", "Quaidabad"], "Kot Addu": ["Chowk Sarwar Shaheed", "Kot Addu"], "Lahore": ["Lahore Cantt", "Lahore City", "Model Town", "Raiwind", "Shalimar"], "Layyah": ["Chaubara", "Karor Lal Esan", "Layyah"], "Lodhran": ["Dunyapur", "Kahror Pacca", "Lodhran"], "Mandi Bahauddin": ["Malakwal", "Mandi Bahauddin", "Phalia"], "Mianwali": ["Isakhel", "Mianwali", "Piplan"], "Multan": ["Jalalpur Pirwala", "Multan City", "Multan Saddar", "Shujabad"], "Murree": ["Kotli Sattian", "Murree"], "Muzaffargarh": ["Alipur", "Jatoi", "Muzaffargarh"], "Nankana Sahib": ["Nankana Sahib", "Sangla Hill", "Shah Kot"], "Narowal": ["Narowal", "Shakargarh", "Zafarwal"], "Okara": ["Depalpur", "Okara", "Renala Khurd"], "Pakpattan": ["Arifwala", "Pakpattan"], "Rahim Yar Khan": ["Rahim Yar Khan", "Sadiq Abad", "Khanpur", "Liaquatpur"], "Rajanpur": ["De-Excluded Area Rajanpur", "Jampur", "Rajanpur", "Rojhan"], "Rawalpindi": ["Gujar Khan", "Kahuta", "Kallar Syedan", "Rawalpindi", "Taxila"], "Sahiwal": ["Chichawatni", "Sahiwal"], "Sargodha": ["Bhalwal", "Bhera", "Kot Momin", "Sahiwal (Sargodha)", "Sargodha", "Shahpur", "Sillanwali"], "Sheikhupura": ["Ferozewala", "Muridke", "Safdarabad", "Sharaqpur", "Sheikhupura"], "Sialkot": ["Daska", "Pasrur", "Sambrial", "Sialkot"], "Talagang": ["Lawa", "Multan Khurd", "Talagang"], "Taunsa": ["Koh-e-Suleman", "Taunsa", "Vehowa"], "Toba Tek Singh": ["Gojra", "Kamalia", "Pirmahal", "Toba Tek Singh"], "Vehari": ["Burewala", "Mailsi", "Vehari"], "Wazirabad": ["Alipur Chatha", "Wazirabad"]};
+    const PUNJAB_DISTRICT_NAMES = Object.keys(PUNJAB_DISTRICTS).sort((a, b) => a.localeCompare(b));
+
+    const FIREBASE_READY = window.isFirebaseConfigured && window.isFirebaseConfigured();
+    let auth = null, db = null;
+    let secondaryAuth = null;
+    let allUsers = {};
+    let allMouzas = {};
+    let allAnnouncements = {};
+    let parsedKmlMurabbas = null;
+    let bulkParsedItems = [];
+    let loadedMurabbasCache = {}; // Lazy-loaded murabbas per Chak when Admin clicks "📂 Murabbas"
+
+    let maintenanceMode = false;
+
+    function getSecondaryAuth() {
+      if (secondaryAuth) return secondaryAuth;
+      const cfg = (window.QILLATRACK_CONFIG || window.DIGIMAP_CONFIG).firebase;
+      let secApp = firebase.apps.find(a => a.name === 'AdminUserCreator');
+      if (!secApp) secApp = firebase.initializeApp(cfg, 'AdminUserCreator');
+      secondaryAuth = secApp.auth();
+      return secondaryAuth;
+    }
+
+    function updateMaintenanceBtnUI() {
+      const isOn = maintenanceMode === true;
+      const btn = document.getElementById('maintToggleBtn');
+      if (btn) {
+        btn.className = 'btn btn-sm ' + (isOn ? 'btn-maint-on' : 'btn-maint-off');
+        btn.textContent = isOn ? '🔴 Maintenance: ON' : '🛠️ Maintenance: OFF';
+      }
+    }
+
+    async function toggleMaintenanceMode() {
+      if (!db) return;
+      const nextVal = !(maintenanceMode === true);
+      const msg = nextVal
+        ? '🔴 Maintenance Mode ON karein?\nTamam clients ke paas "عارضی مینٹیننس جاری ہے" screen show ho jayegi jab tak aap isay OFF nahi karte.'
+        : '🟢 Maintenance Mode OFF karein?\nTamam clients ke liye Qilla Track app foran khud-ba-khud chal paregi.';
+      if (!confirm(msg)) return;
+      maintenanceMode = nextVal;
+      await db.ref('mouzas/__settings__/maintenance').set(nextVal);
+      updateMaintenanceBtnUI();
+      showToast(nextVal ? '🔴 Maintenance Mode ON kar diya gaya!' : '🟢 Maintenance Mode OFF — App live hai!');
+    }
+
+    document.getElementById('maintToggleBtn').addEventListener('click', toggleMaintenanceMode);
+
+    document.getElementById('toggleUPassBtn').addEventListener('click', () => {
+      const inp = document.getElementById('uPassword');
+      const isPass = inp.type === 'password';
+      inp.type = isPass ? 'text' : 'password';
+      document.getElementById('toggleUPassBtn').textContent = isPass ? 'Hide' : 'Show';
+    });
+
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.classList.add('show');
+      clearTimeout(window._t);
+      window._t = setTimeout(() => t.classList.remove('show'), 2800);
+    }
+
+    function showAdminError(msg) {
+      const el = document.getElementById('adminAlert');
+      el.textContent = msg;
+      el.classList.add('show');
+    }
+
+    function escHtml(s) {
+      return String(s || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    const MOBILE_AUTH_DOMAIN = 'qillatrack.app';
+    let adminWhatsAppSetting = ((window.QILLATRACK_CONFIG || window.DIGIMAP_CONFIG || {}).adminWhatsApp || '');
+
+    function emailToKey(email) {
+      return String(email || '').trim().toLowerCase().replace(/[^a-z0-9]/g, '_');
+    }
+
+    function sanitizeDigits(val, maxLen) {
+      return String(val || '').replace(/[^0-9]/g, '').slice(0, maxLen);
+    }
+
+    function isValidMobile(mob) {
+      return /^03[0-9]{9}$/.test(String(mob || ''));
+    }
+
+    function mobileToAuthEmail(mob) {
+      return sanitizeDigits(mob, 11) + '@' + MOBILE_AUTH_DOMAIN;
+    }
+
+    function extractDisplayMobile(u) {
+      if (!u) return '';
+      if (typeof u === 'string') {
+        if (u.toLowerCase().endsWith('@' + MOBILE_AUTH_DOMAIN)) return u.split('@')[0];
+        return u;
+      }
+      const m = sanitizeDigits(u.mobile || '', 11);
+      if (m.length === 11) return m;
+      const em = String(u.email || '');
+      if (em.toLowerCase().endsWith('@' + MOBILE_AUTH_DOMAIN)) return em.split('@')[0];
+      const p = sanitizeDigits(u.phone || '', 11);
+      if (p.length === 11) return p;
+      return u.phone || em || '';
+    }
+
+    function isValidNumericPassword(p) {
+      return /^[0-9]{4,11}$/.test(String(p || ''));
+    }
+
+    function encodeClientPassword(rawDigits) {
+      return 'QT#' + sanitizeDigits(rawDigits, 11) + '#PK';
+    }
+
+    function toWhatsAppIntl(num) {
+      const d = String(num || '').replace(/[^0-9]/g, '');
+      if (!d) return '';
+      if (d.startsWith('03') && d.length === 11) return '92' + d.slice(1);
+      if (d.startsWith('923') && d.length === 12) return d;
+      if (d.startsWith('0092')) return d.slice(2);
+      return d;
+    }
+
+    function bindStrictNumericInput(el, maxLen) {
+      if (!el) return;
+      el.setAttribute('inputmode', 'numeric');
+      el.setAttribute('pattern', '[0-9]*');
+      el.setAttribute('maxlength', String(maxLen));
+      el.addEventListener('beforeinput', (e) => {
+        if (e.data && /[^0-9]/.test(e.data)) e.preventDefault();
+      });
+      el.addEventListener('input', () => {
+        const clean = sanitizeDigits(el.value, maxLen);
+        if (el.value !== clean) el.value = clean;
+      });
+      el.addEventListener('paste', (e) => {
+        e.preventDefault();
+        const txt = (e.clipboardData || window.clipboardData).getData('text') || '';
+        const digits = sanitizeDigits(txt, maxLen);
+        const start = el.selectionStart || 0;
+        const end = el.selectionEnd || 0;
+        el.value = sanitizeDigits(el.value.slice(0, start) + digits + el.value.slice(end), maxLen);
+        el.dispatchEvent(new Event('input', { bubbles: true }));
+      });
+    }
+
+    // Bind strict 0-9 numeric enforcement on mobile & password fields
+    bindStrictNumericInput(document.getElementById('secretGateInput'), 10);
+    bindStrictNumericInput(document.getElementById('uMobile'), 11);
+    bindStrictNumericInput(document.getElementById('uPassword'), 11);
+    bindStrictNumericInput(document.getElementById('uPhone'), 11);
+    bindStrictNumericInput(document.getElementById('rstNewPassInput'), 11);
+    bindStrictNumericInput(document.getElementById('adminWaInput'), 12);
+
+    // ==================== SECRET GATE SECURITY (SHA-256 + LOCAL-ONLY COOLDOWN) ====================
+    // Gate code is stored ONLY as salted SHA-256 hash — NEVER plaintext in source code.
+    const GATE_EXPECTED_SHA256 = '0bea558ef632f8d8bd65ade64ba51282c053bfc6bd57ccc389482622286abcc4';
+    const GATE_ATTEMPTS_KEY = 'qt_prof_ryk_gate_attempts';
+    const GATE_LOCK_UNTIL_KEY = 'qt_prof_ryk_gate_until';
+    // STRICT: In-memory only — EVERY open, reopen, or refresh ALWAYS requires the secret gate code!
+    let isGateUnlockedThisLoad = false;
+    let pendingVerifiedAdminUser = null;
+
+    function sha256PureJs(ascii) {
+      function rr(v, a) { return (v >>> a) | (v << (32 - a)); }
+      const mp = Math.pow, maxW = mp(2, 32);
+      let res = '', w = [], bitLen = ascii.length * 8;
+      let hash = [], k = [], pc = 0, isComp = {};
+      for (let c = 2; pc < 64; c++) {
+        if (!isComp[c]) {
+          for (let i = 0; i < 313; i += c) isComp[i] = c;
+          hash[pc] = (mp(c, 0.5) * maxW) | 0;
+          k[pc++] = (mp(c, 1 / 3) * maxW) | 0;
+        }
+      }
+      ascii += '\x80';
+      while (ascii.length % 64 - 56) ascii += '\x00';
+      for (let i = 0; i < ascii.length; i++) {
+        const j = ascii.charCodeAt(i);
+        w[i >> 2] |= j << ((3 - i) % 4) * 8;
+      }
+      w[w.length] = ((bitLen / maxW) | 0);
+      w[w.length] = (bitLen | 0);
+      for (let j = 0; j < w.length;) {
+        const ww = w.slice(j, j += 16), oldH = hash.slice(0);
+        for (let i = 0; i < 64; i++) {
+          const w15 = ww[i - 15], w2 = ww[i - 2];
+          const a = hash[0], e = hash[4];
+          const t1 = hash[7] + (rr(e, 6) ^ rr(e, 11) ^ rr(e, 25)) + ((e & hash[5]) ^ ((~e) & hash[6])) + k[i]
+            + (ww[i] = (i < 16) ? ww[i] : (ww[i - 16] + (rr(w15, 7) ^ rr(w15, 18) ^ (w15 >>> 3)) + ww[i - 7] + (rr(w2, 17) ^ rr(w2, 19) ^ (w2 >>> 10))) | 0);
+          const t2 = (rr(a, 2) ^ rr(a, 13) ^ rr(a, 22)) + ((a & hash[1]) ^ (a & hash[2]) ^ (hash[1] & hash[2]));
+          hash = [(t1 + t2) | 0].concat(hash);
+          hash[4] = (hash[4] + t1) | 0;
+          hash.pop();
+        }
+        for (let i = 0; i < 8; i++) hash[i] = (hash[i] + oldH[i]) | 0;
+      }
+      for (let i = 0; i < 8; i++) {
+        for (let j = 3; j + 1; j--) {
+          const b = (hash[i] >> (j * 8)) & 255;
+          res += ((b < 16) ? '0' : '') + b.toString(16);
+        }
+      }
+      return res;
+    }
+
+    async function computeGateSha256(codeStr) {
+      const payload = 'QT_PROF_RYK_2026::' + String(codeStr || '').trim() + '::GUARD';
+      if (window.crypto && window.crypto.subtle && window.TextEncoder) {
+        try {
+          const buf = await window.crypto.subtle.digest('SHA-256', new TextEncoder().encode(payload));
+          return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
+        } catch (e) {}
+      }
+      return sha256PureJs(payload);
+    }
+
+    function isGateUnlockedSession() {
+      return isGateUnlockedThisLoad === true;
+    }
+
+    function enterAdminDashboard(user) {
+      if (!user || !isGateUnlockedThisLoad) return;
+      document.getElementById('secretGate').classList.add('hidden');
+      document.getElementById('adminAuth').classList.add('hidden');
+      document.getElementById('adminApp').classList.add('visible');
+      document.getElementById('adminSignedAs').textContent = `Signed in: ${user.email}`;
+      startLiveSync();
+    }
+
+    function showGateError(msg) {
+      const el = document.getElementById('gateAlert');
+      if (!el) return;
+      el.textContent = msg;
+      el.classList.add('show');
+    }
+
+    function clearGateError() {
+      const el = document.getElementById('gateAlert');
+      if (el) el.classList.remove('show');
+    }
+
+    function applyGateOrLoginView() {
+      const gateEl = document.getElementById('secretGate');
+      const authEl = document.getElementById('adminAuth');
+      const appEl = document.getElementById('adminApp');
+      if (!isGateUnlockedThisLoad) {
+        if (appEl) appEl.classList.remove('visible');
+        if (authEl) authEl.classList.add('hidden');
+        if (gateEl) gateEl.classList.remove('hidden');
+        return;
+      }
+      if (pendingVerifiedAdminUser) {
+        enterAdminDashboard(pendingVerifiedAdminUser);
+        return;
+      }
+      if (appEl && appEl.classList.contains('visible')) {
+        if (gateEl) gateEl.classList.add('hidden');
+        if (authEl) authEl.classList.add('hidden');
+        return;
+      }
+      if (gateEl) gateEl.classList.add('hidden');
+      if (authEl) authEl.classList.remove('hidden');
+      const emInp = document.getElementById('adminEmail');
+      if (emInp && !emInp.value) {
+        const cfgAdmin = ((window.QILLATRACK_CONFIG || window.DIGIMAP_CONFIG || {}).adminEmail || 'qillatrack@gmail.com');
+        emInp.value = cfgAdmin;
+      }
+    }
+
+    document.getElementById('secretGateForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      clearGateError();
+      const now = Date.now();
+      let lockUntil = 0;
+      try { lockUntil = Number(localStorage.getItem(GATE_LOCK_UNTIL_KEY) || 0); } catch (err) {}
+      if (lockUntil > now) {
+        const secs = Math.ceil((lockUntil - now) / 1000);
+        showGateError(`⏳ Too many wrong codes on this browser. Please wait ${secs}s.`);
+        return;
+      }
+
+      const entered = sanitizeDigits(document.getElementById('secretGateInput').value, 10);
+      if (!entered) {
+        showGateError('⚠️ Enter access code.');
+        return;
+      }
+
+      const digest = await computeGateSha256(entered);
+      if (digest === GATE_EXPECTED_SHA256) {
+        isGateUnlockedThisLoad = true;
+        try {
+          localStorage.removeItem(GATE_ATTEMPTS_KEY);
+          localStorage.removeItem(GATE_LOCK_UNTIL_KEY);
+        } catch (err) {}
+        document.getElementById('secretGateInput').value = '';
+        applyGateOrLoginView();
+        if (!pendingVerifiedAdminUser) {
+          setTimeout(() => { const p = document.getElementById('adminPass'); if (p) p.focus(); }, 60);
+        }
+      } else {
+        let attempts = 0;
+        try { attempts = Number(localStorage.getItem(GATE_ATTEMPTS_KEY) || 0) + 1; } catch (err) {}
+        if (attempts >= 5) {
+          try {
+            localStorage.setItem(GATE_LOCK_UNTIL_KEY, String(Date.now() + 2 * 60 * 1000));
+            localStorage.setItem(GATE_ATTEMPTS_KEY, '0');
+          } catch (err) {}
+          showGateError('🚫 Incorrect code (5 failed tries). Local browser paused for 2 minutes.');
+        } else {
+          try { localStorage.setItem(GATE_ATTEMPTS_KEY, String(attempts)); } catch (err) {}
+          showGateError(`❌ Invalid Access Code (${5 - attempts} tries left).`);
+        }
+        document.getElementById('secretGateInput').value = '';
+        document.getElementById('secretGateInput').focus();
+      }
+    });
+
+    document.getElementById('relockGateBtn').addEventListener('click', () => {
+      isGateUnlockedThisLoad = false;
+      document.getElementById('secretGateInput').value = '';
+      applyGateOrLoginView();
+    });
+
+    // Also re-lock if restored from browser back-forward cache (bfcache)
+    window.addEventListener('pageshow', (e) => {
+      if (e.persisted) {
+        isGateUnlockedThisLoad = false;
+        document.getElementById('secretGateInput').value = '';
+        applyGateOrLoginView();
+      }
+    });
+
+    document.getElementById('toggleAdminPassBtn').addEventListener('click', () => {
+      const inp = document.getElementById('adminPass');
+      const isPass = inp.type === 'password';
+      inp.type = isPass ? 'text' : 'password';
+      document.getElementById('toggleAdminPassBtn').textContent = isPass ? 'Hide' : 'Show';
+    });
+
+    // Admin WhatsApp Settings Modal
+    const adminWaModal = document.getElementById('adminWaModal');
+    const adminWaInput = document.getElementById('adminWaInput');
+    document.getElementById('adminWaBtn').addEventListener('click', () => {
+      adminWaInput.value = sanitizeDigits(adminWhatsAppSetting, 12);
+      adminWaModal.classList.add('open');
+      setTimeout(() => adminWaInput.focus(), 60);
+    });
+    function closeAdminWaModal() { adminWaModal.classList.remove('open'); }
+    document.getElementById('closeAdminWaBtn').addEventListener('click', closeAdminWaModal);
+    document.getElementById('cancelAdminWaBtn').addEventListener('click', closeAdminWaModal);
+    adminWaModal.addEventListener('click', (e) => { if (e.target === adminWaModal) closeAdminWaModal(); });
+    document.getElementById('saveAdminWaBtn').addEventListener('click', async () => {
+      if (!db) return;
+      const num = sanitizeDigits(adminWaInput.value, 12);
+      if (num.length < 11) {
+        showToast('⚠️ 11 digits ka valid WhatsApp number likhein (e.g. 03001234567)');
+        return;
+      }
+      await db.ref('mouzas/__settings__/adminWhatsApp').set(num);
+      adminWhatsAppSetting = num;
+      showToast(`✅ Admin WhatsApp saved: ${num}`);
+      closeAdminWaModal();
+    });
+
+    function formatDate(iso) {
+      if (!iso) return '--';
+      const p = iso.split('-');
+      return p.length === 3 ? `${p[2]}-${p[1]}-${p[0]}` : iso;
+    }
+
+    function calcDays(endIso, subType) {
+      if (subType === 'Lifetime') return { text: 'Unlimited', expired: false };
+      if (!endIso) return { text: '0 days', expired: true };
+      const today = new Date(); today.setHours(0, 0, 0, 0);
+      const end = new Date(endIso + 'T23:59:59');
+      const diff = Math.ceil((end - today) / 86400000);
+      return diff <= 0 ? { text: 'Expired', expired: true } : { text: `${diff} days`, expired: false };
+    }
+
+    function addDaysIso(startIso, days) {
+      const d = new Date(startIso + 'T00:00:00');
+      d.setDate(d.getDate() + days);
+      return d.toISOString().slice(0, 10);
+    }
+
+    function normalizeTehsil(val) {
+      const s = String(val || '').trim().toLowerCase();
+      if (!s) return '';
+      if (s.includes('rahim') || s === 'ryk') return 'Rahim Yar Khan';
+      if (s.includes('sadiq')) return 'Sadiq Abad';
+      if (s.includes('khanpur') || s.includes('khan pur')) return 'Khanpur';
+      if (s.includes('liaquat') || s.includes('liaqat')) return 'Liaquatpur';
+      for (const dName of PUNJAB_DISTRICT_NAMES) {
+        for (const tName of PUNJAB_DISTRICTS[dName]) {
+          if (tName.toLowerCase() === s) return tName;
+        }
+      }
+      return String(val || '').trim();
+    }
+
+    function getMouzaDistrict(m) {
+      if (!m) return 'Rahim Yar Khan';
+      if (m.district && PUNJAB_DISTRICTS[m.district]) return m.district;
+      const tNorm = normalizeTehsil(m.tehsil);
+      if (!tNorm) return 'Rahim Yar Khan';
+      if (['Rahim Yar Khan', 'Sadiq Abad', 'Khanpur', 'Liaquatpur'].includes(tNorm)) return 'Rahim Yar Khan';
+      for (const dName of PUNJAB_DISTRICT_NAMES) {
+        if (PUNJAB_DISTRICTS[dName].some(t => t.toLowerCase() === tNorm.toLowerCase())) return dName;
+      }
+      return 'Rahim Yar Khan';
+    }
+
+    function getMouzaTehsil(id) {
+      const m = allMouzas[id];
+      return m ? normalizeTehsil(m.tehsil) : '';
+    }
+
+    function populateDistrictSelect(selectEl, defaultDist = 'Rahim Yar Khan', includeAll = false) {
+      if (!selectEl) return;
+      let html = includeAll ? '<option value="ALL">All Punjab Districts</option>' : '';
+      html += PUNJAB_DISTRICT_NAMES.map(d => `<option value="${escHtml(d)}" ${d === defaultDist ? 'selected' : ''}>${escHtml(d)}</option>`).join('');
+      selectEl.innerHTML = html;
+    }
+
+    function populateTehsilSelect(selectEl, districtName, selectedTehsil = '', includePlaceholder = false) {
+      if (!selectEl) return;
+      const list = PUNJAB_DISTRICTS[districtName] || [];
+      let html = includePlaceholder ? '<option value="">-- Select Tehsil --</option>' : '';
+      html += list.map(t => `<option value="${escHtml(t)}" ${t === selectedTehsil ? 'selected' : ''}>${escHtml(t)}</option>`).join('');
+      selectEl.innerHTML = html;
+      if (!selectedTehsil && list.length && !includePlaceholder) selectEl.value = list[0];
+    }
+
+    // Initialize Punjab District & Tehsil Dropdowns (Pre-built, no manual add!)
+    const uDistrictEl = document.getElementById('uDistrict');
+    const uTehsilEl = document.getElementById('uTehsil');
+    const kDistrictEl = document.getElementById('kDistrict');
+    const kTehsilEl = document.getElementById('kTehsil');
+    const mouzaDistrictFilterEl = document.getElementById('mouzaDistrictFilter');
+
+    populateDistrictSelect(uDistrictEl, 'Rahim Yar Khan', false);
+    populateTehsilSelect(uTehsilEl, 'Rahim Yar Khan', 'Sadiq Abad', false);
+    uDistrictEl.addEventListener('change', () => populateTehsilSelect(uTehsilEl, uDistrictEl.value, '', false));
+
+    populateDistrictSelect(kDistrictEl, 'Rahim Yar Khan', false);
+    populateTehsilSelect(kTehsilEl, 'Rahim Yar Khan', '', true);
+    kDistrictEl.addEventListener('change', () => populateTehsilSelect(kTehsilEl, kDistrictEl.value, '', true));
+
+    populateDistrictSelect(mouzaDistrictFilterEl, 'ALL', true);
+    mouzaDistrictFilterEl.addEventListener('change', () => {
+      activeManagerTehsilFilter = 'ALL';
+      renderMouzaManager();
+    });
+
+    // ==================== FIREBASE INIT + ADMIN-ONLY SECURITY GUARD ====================
+    if (!FIREBASE_READY) {
+      showAdminError('Firebase configuration missing! Please check firebase-config.js.');
+      document.getElementById('adminLoginBtn').disabled = true;
+    } else {
+      if (!firebase.apps.length) firebase.initializeApp((window.QILLATRACK_CONFIG || window.DIGIMAP_CONFIG).firebase);
+      auth = firebase.auth();
+      db = firebase.database();
+
+      auth.onAuthStateChanged(async (user) => {
+        if (user && user.email) {
+          // Security Guard: Block regular client accounts from entering Admin Panel!
+          try {
+            const key = emailToKey(user.email);
+            const snap = await db.ref('users/' + key).once('value');
+            const rec = snap.val();
+            const cfgAdmin = (((window.QILLATRACK_CONFIG || window.DIGIMAP_CONFIG) || {}).adminEmail || 'qillatrack@gmail.com').trim().toLowerCase();
+            const isMasterAdmin = user.email.trim().toLowerCase() === cfgAdmin || user.email.trim().toLowerCase() === 'qillatrack@gmail.com';
+            if (rec && rec.role !== 'admin' && !isMasterAdmin) {
+              await auth.signOut();
+              showAdminError('🚫 Access Denied: Yeh client account hai. Admin Panel sirf Admin ke liye hai.');
+              return;
+            }
+          } catch (err) {}
+
+          pendingVerifiedAdminUser = user;
+          if (isGateUnlockedThisLoad) {
+            enterAdminDashboard(user);
+          } else {
+            // Keep Secret Gate strictly locked until 6-digit code is entered this load!
+            applyGateOrLoginView();
+          }
+        } else {
+          pendingVerifiedAdminUser = null;
+          document.getElementById('adminApp').classList.remove('visible');
+          applyGateOrLoginView();
+        }
+      });
+    }
+
+    document.getElementById('adminLoginForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (!auth) return;
+      document.getElementById('adminAlert').classList.remove('show');
+      const btn = document.getElementById('adminLoginBtn');
+      btn.disabled = true; btn.textContent = 'Signing in...';
+      try {
+        await auth.signInWithEmailAndPassword(
+          document.getElementById('adminEmail').value.trim(),
+          document.getElementById('adminPass').value
+        );
+      } catch (err) {
+        showAdminError(err.message || 'Login failed. Check Admin Email & Password in Firebase Authentication.');
+      } finally {
+        btn.disabled = false; btn.textContent = 'Sign In to Admin Panel';
+      }
+    });
+
+    document.getElementById('adminLogoutBtn').addEventListener('click', () => {
+      isGateUnlockedThisLoad = false;
+      pendingVerifiedAdminUser = null;
+      document.getElementById('secretGateInput').value = '';
+      if (auth) auth.signOut();
+      applyGateOrLoginView();
+    });
+    applyGateOrLoginView();
+
+    window.switchAdminTab = function (tabName) {
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === tabName));
+      document.querySelectorAll('.panel').forEach(p => p.classList.toggle('active', p.id === 'tab_' + tabName));
+    };
+
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => switchAdminTab(btn.dataset.tab));
+    });
+
+    let liveSyncStarted = false;
+    let indexAutoSyncChecked = false;
+
+    async function rebuildCloudMouzaIndex(showDoneToast = false) {
+      if (!db) return;
+      try {
+        const snap = await db.ref('mouzas').once('value');
+        const full = snap.val() || {};
+        const idxObj = {};
+        const nowTs = Date.now();
+        Object.entries(full).forEach(([id, m]) => {
+          if (!id || id.startsWith('__') || !m || typeof m !== 'object' || !m.murabbas) return;
+          const cnt = Array.isArray(m.murabbas) ? m.murabbas.length : Object.keys(m.murabbas).length;
+          const kCnt = countMurabbasKillas(m.murabbas);
+          const normT = normalizeTehsil(m.tehsil || '');
+          const dist = getMouzaDistrict({ district: m.district, tehsil: normT });
+          idxObj[id] = {
+            id,
+            halqa: m.halqa || '',
+            district: dist,
+            tehsil: normT,
+            count: cnt,
+            killaCount: kCnt,
+            updatedAt: Number(m.updatedAt) || nowTs
+          };
+        });
+        await db.ref('mouzas/__index__').set(idxObj);
+        if (showDoneToast) showToast(`⚡ Lazy Load Index synced (${Object.keys(idxObj).length} Chaks)!`);
+      } catch (err) {
+        console.error('Index sync error:', err);
+        if (showDoneToast) showToast('Index sync error: ' + (err.message || ''));
+      }
+    }
+
+    document.getElementById('syncIndexBtn').addEventListener('click', async () => {
+      const btn = document.getElementById('syncIndexBtn');
+      btn.disabled = true; btn.textContent = 'Syncing...';
+      await rebuildCloudMouzaIndex(true);
+      btn.disabled = false; btn.textContent = '🔄 Sync Index';
+    });
+
+    function startLiveSync() {
+      if (liveSyncStarted) return;
+      liveSyncStarted = true;
+      db.ref('users').on('value', (snap) => {
+        allUsers = snap.val() || {};
+        renderUsers();
+        updateStats();
+      });
+      // LAZY LOADING: Admin listens ONLY to lightweight mouzas/__index__ (never downloads full polygons on load!)
+      db.ref('mouzas/__index__').on('value', async (snap) => {
+        const idxVal = snap.val();
+        if (!idxVal || Object.keys(idxVal).length === 0) {
+          if (!indexAutoSyncChecked) {
+            indexAutoSyncChecked = true;
+            await rebuildCloudMouzaIndex(true);
+            return;
+          }
+          allMouzas = {};
+        } else {
+          const clean = {};
+          Object.entries(idxVal).forEach(([id, info]) => {
+            if (!id || id.startsWith('__') || !info || typeof info !== 'object') return;
+            clean[id] = info;
+          });
+          allMouzas = clean;
+        }
+        renderMouzaCheckboxes(null);
+        renderMouzaManager();
+        updateStats();
+      });
+      db.ref('announcements').on('value', (snap) => {
+        allAnnouncements = snap.val() || {};
+        renderAdminPosts();
+      });
+      db.ref('mouzas/__settings__/maintenance').on('value', (snap) => {
+        maintenanceMode = snap.val() === true;
+        updateMaintenanceBtnUI();
+      });
+      db.ref('mouzas/__settings__/adminWhatsApp').on('value', (snap) => {
+        const val = snap.val();
+        if (val && String(val).trim()) adminWhatsAppSetting = String(val).trim();
+      });
+    }
+
+    function getUserDevicesMap(u) {
+      const map = {};
+      if (u && u.devices && typeof u.devices === 'object') {
+        Object.entries(u.devices).forEach(([id, info]) => {
+          if (info && typeof info === 'object') map[id] = { ...info, legacy: false };
+        });
+      }
+      if (u && u.deviceId && typeof u.deviceId === 'string' && u.deviceId.trim() !== '' && !map[u.deviceId]) {
+        map[u.deviceId] = {
+          info: u.deviceInfo || 'Registered Device',
+          addedAt: u.startDate || '',
+          lastSeen: u.lastSeen || '',
+          blocked: false,
+          legacy: true
+        };
+      }
+      return map;
+    }
+
+    function getMaxDevices(u) {
+      const n = Number(u && u.maxDevices);
+      return (n && n > 0) ? n : 1;
+    }
+
+    function updateStats() {
+      const list = Object.values(allUsers);
+      let active = 0, blockedOrExp = 0, devices = 0;
+      list.forEach(u => {
+        const dMap = getUserDevicesMap(u);
+        devices += Object.values(dMap).filter(x => x && x.blocked !== true).length;
+        const d = calcDays(u.endDate, u.subType);
+        if (u.blocked || u.status === 'pending' || u.status === 'rejected' || d.expired) blockedOrExp++;
+        else active++;
+      });
+      document.getElementById('stTotalUsers').textContent = list.length;
+      document.getElementById('stActiveUsers').textContent = active;
+      document.getElementById('stDevices').textContent = devices;
+      document.getElementById('stBlocked').textContent = blockedOrExp;
+      document.getElementById('stMouzas').textContent = Object.keys(allMouzas).length;
+    }
+
+    // ==================== TAB 2: USER FORM & ALLOWED CHAKS PICKER ====================
+    const uStart = document.getElementById('uStart');
+    const uEnd = document.getElementById('uEnd');
+    const uSubType = document.getElementById('uSubType');
+
+    function setDefaultDates() {
+      const today = new Date().toISOString().slice(0, 10);
+      uStart.value = today;
+      recalcEndDate();
+    }
+
+    function recalcEndDate() {
+      const s = uStart.value || new Date().toISOString().slice(0, 10);
+      const val = uSubType.value;
+      if (val === 'Lifetime') {
+        uEnd.value = addDaysIso(s, 36500);
+        return;
+      }
+      const mMatch = val.match(/^(\d+)/);
+      const months = mMatch ? parseInt(mMatch[1], 10) : 1;
+      uEnd.value = addDaysIso(s, months * 30);
+    }
+
+    uSubType.addEventListener('change', recalcEndDate);
+    uStart.addEventListener('change', recalcEndDate);
+    setDefaultDates();
+
+    let selectedAllMouzas = false;
+    let selectedUserMouzasSet = new Set();
+    let activeAllowedDistrict = 'Rahim Yar Khan';
+    let activeAllowedTehsil = '';
+    let allowedChakSearch = '';
+    let activeManagerTehsilFilter = 'ALL';
+
+    function getMouzaIdsByDistTehsil(distVal, tehsilVal) {
+      const tLow = String(tehsilVal || '').toLowerCase();
+      return Object.keys(allMouzas).filter(id => {
+        const m = allMouzas[id];
+        if (!m) return false;
+        if (tehsilVal === '__UNSET__') return getMouzaTehsil(id) === '';
+        return getMouzaDistrict(m) === distVal && getMouzaTehsil(id).toLowerCase() === tLow;
+      }).sort((a, b) => a.localeCompare(b, undefined, { numeric: true, sensitivity: 'base' }));
+    }
+
+    function filterAndRankChakIds(ids, query) {
+      const q = String(query || '').trim().toLowerCase();
+      if (!q) return ids;
+      const starts = [], contains = [];
+      ids.forEach(id => {
+        const low = id.toLowerCase();
+        if (low.startsWith(q)) starts.push(id);
+        else if (low.includes(q)) contains.push(id);
+      });
+      return starts.concat(contains);
+    }
+
+    function renderMouzaCheckboxes(selectedList = null) {
+      if (Array.isArray(selectedList)) {
+        if (selectedList.includes('ALL')) {
+          selectedAllMouzas = true;
+          selectedUserMouzasSet = new Set();
+        } else {
+          selectedAllMouzas = false;
+          selectedUserMouzasSet = new Set(selectedList);
+        }
+        activeAllowedTehsil = '';
+        allowedChakSearch = '';
+      }
+
+      const box = document.getElementById('uMouzaChecks');
+      if (!box) return;
+
+      const tehsils = PUNJAB_DISTRICTS[activeAllowedDistrict] || [];
+      const unsetIds = getMouzaIdsByDistTehsil(activeAllowedDistrict, '__UNSET__');
+
+      const distOptsHtml = PUNJAB_DISTRICT_NAMES.map(d => {
+        const cnt = Object.keys(allMouzas).filter(id => getMouzaDistrict(allMouzas[id]) === d).length;
+        return `<option value="${escHtml(d)}" ${d === activeAllowedDistrict ? 'selected' : ''}>${escHtml(d)} (${cnt})</option>`;
+      }).join('');
+
+      const tehsilBtnsHtml = tehsils.map(t => {
+        const tIds = getMouzaIdsByDistTehsil(activeAllowedDistrict, t);
+        const tSel = !selectedAllMouzas ? tIds.filter(id => selectedUserMouzasSet.has(id)).length : 0;
+        return `
+          <button type="button" class="tehsil-pick-btn ${activeAllowedTehsil === t ? 'active' : ''}" data-pick-tehsil="${escHtml(t)}">
+            <span>📍 ${escHtml(t)}</span>
+            <span class="tehsil-count">${tSel > 0 ? tSel + '/' : ''}${tIds.length}</span>
+          </button>
+        `;
+      }).join('');
+
+      let selectedSummaryHtml = '';
+      if (!selectedAllMouzas && selectedUserMouzasSet.size > 0) {
+        const sortedSel = Array.from(selectedUserMouzasSet).sort((a, b) => a.localeCompare(b, undefined, { numeric: true, sensitivity: 'base' }));
+        selectedSummaryHtml = `
+          <div class="selected-summary">
+            <b style="margin-right:2px;">Selected (${sortedSel.length}):</b>
+            ${sortedSel.map(id => `<span class="sel-pill">${escHtml(id)} <button type="button" data-remove-chak="${escHtml(id)}" title="Remove">✕</button></span>`).join('')}
+          </div>
+        `;
+      }
+
+      let drawerHtml = '';
+      if (activeAllowedTehsil) {
+        const drawerTitle = activeAllowedTehsil === '__UNSET__'
+          ? 'Unassigned Chaks'
+          : `${activeAllowedDistrict} → Tehsil ${activeAllowedTehsil}`;
+        drawerHtml = `
+          <div class="tehsil-drawer">
+            <div class="tehsil-drawer-head">
+              <span class="tehsil-drawer-title">📍 ${escHtml(drawerTitle)}</span>
+              <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                <button type="button" class="btn btn-light btn-sm" id="btnSelAllTehsil" style="padding:4px 8px;font-size:11px;">✓ Select All</button>
+                <button type="button" class="btn btn-light btn-sm" id="btnClrTehsil" style="padding:4px 8px;font-size:11px;color:#dc2626;">✕ Clear</button>
+                <button type="button" class="btn btn-light btn-sm" id="btnCloseTehsilDrawer" style="padding:4px 8px;font-size:11px;">Close</button>
+              </div>
+            </div>
+            <input type="text" id="allowedChakSearchInput" class="chak-search-input" value="${escHtml(allowedChakSearch)}" placeholder="Search Chak / Mouza..." autocomplete="off" />
+            <div class="tehsil-chak-list" id="allowedChaksList"></div>
+          </div>
+        `;
+      }
+
+      box.innerHTML = `
+        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:8px;">
+          <select id="allowedDistPickSelect" style="height:34px;padding:0 10px;border:1.5px solid #cbd5e1;border-radius:8px;font-size:12.5px;font-weight:800;background:#fff;">
+            ${distOptsHtml}
+          </select>
+          <label class="chak-chip ${selectedAllMouzas ? 'checked' : ''}">
+            <input type="checkbox" value="ALL" ${selectedAllMouzas ? 'checked' : ''} id="chkAllM" /> All Chaks
+          </label>
+        </div>
+        <div class="tehsil-btn-row">
+          ${tehsilBtnsHtml}
+          ${unsetIds.length > 0 ? `<button type="button" class="tehsil-pick-btn unassigned-btn ${activeAllowedTehsil === '__UNSET__' ? 'active' : ''}" data-pick-tehsil="__UNSET__"><span>⚠️ Unassigned</span><span class="tehsil-count">${unsetIds.length}</span></button>` : ''}
+        </div>
+        ${selectedSummaryHtml}
+        ${drawerHtml}
+      `;
+
+      document.getElementById('allowedDistPickSelect').addEventListener('change', (ev) => {
+        activeAllowedDistrict = ev.target.value;
+        activeAllowedTehsil = '';
+        allowedChakSearch = '';
+        renderMouzaCheckboxes(null);
+      });
+
+      document.getElementById('chkAllM').addEventListener('change', (ev) => {
+        if (ev.target.checked) {
+          selectedAllMouzas = true;
+          selectedUserMouzasSet.clear();
+        } else {
+          selectedAllMouzas = false;
+        }
+        renderMouzaCheckboxes(null);
+      });
+
+      box.querySelectorAll('[data-pick-tehsil]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const tVal = btn.getAttribute('data-pick-tehsil');
+          activeAllowedTehsil = (activeAllowedTehsil === tVal) ? '' : tVal;
+          allowedChakSearch = '';
+          renderMouzaCheckboxes(null);
+          if (activeAllowedTehsil) {
+            const inp = document.getElementById('allowedChakSearchInput');
+            if (inp) inp.focus();
+          }
+        });
+      });
+
+      box.querySelectorAll('[data-remove-chak]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          selectedUserMouzasSet.delete(btn.getAttribute('data-remove-chak'));
+          renderMouzaCheckboxes(null);
+        });
+      });
+
+      if (activeAllowedTehsil) {
+        const searchInp = document.getElementById('allowedChakSearchInput');
+        if (searchInp) {
+          searchInp.addEventListener('input', () => {
+            allowedChakSearch = searchInp.value;
+            renderAllowedChaksListOnly();
+          });
+        }
+        document.getElementById('btnCloseTehsilDrawer').addEventListener('click', () => {
+          activeAllowedTehsil = ''; allowedChakSearch = ''; renderMouzaCheckboxes(null);
+        });
+        document.getElementById('btnSelAllTehsil').addEventListener('click', () => {
+          const filtered = filterAndRankChakIds(getMouzaIdsByDistTehsil(activeAllowedDistrict, activeAllowedTehsil), allowedChakSearch);
+          if (!filtered.length) return;
+          selectedAllMouzas = false;
+          filtered.forEach(id => selectedUserMouzasSet.add(id));
+          renderMouzaCheckboxes(null);
+        });
+        document.getElementById('btnClrTehsil').addEventListener('click', () => {
+          const filtered = filterAndRankChakIds(getMouzaIdsByDistTehsil(activeAllowedDistrict, activeAllowedTehsil), allowedChakSearch);
+          filtered.forEach(id => selectedUserMouzasSet.delete(id));
+          renderMouzaCheckboxes(null);
+        });
+        renderAllowedChaksListOnly();
+      }
+    }
+
+    function renderAllowedChaksListOnly() {
+      const listEl = document.getElementById('allowedChaksList');
+      if (!listEl || !activeAllowedTehsil) return;
+      const allInTehsil = getMouzaIdsByDistTehsil(activeAllowedDistrict, activeAllowedTehsil);
+      const filtered = filterAndRankChakIds(allInTehsil, allowedChakSearch);
+      if (!allInTehsil.length) {
+        listEl.innerHTML = `<div style="font-size:12.5px;color:#64748b;padding:6px;">Is Tehsil mein abhi koi Chak upload nahi hai.</div>`;
+        return;
+      }
+      if (!filtered.length) {
+        listEl.innerHTML = `<div style="font-size:12.5px;color:#64748b;padding:6px;">Koi Chak nahi mila.</div>`;
+        return;
+      }
+      listEl.innerHTML = filtered.map(id => {
+        const isChk = !selectedAllMouzas && selectedUserMouzasSet.has(id);
+        return `
+          <label class="chak-chip ${isChk ? 'checked' : ''}">
+            <input type="checkbox" class="chkSingleM" value="${escHtml(id)}" ${isChk ? 'checked' : ''} />
+            <span>${escHtml(id)}</span>
+          </label>
+        `;
+      }).join('');
+      listEl.querySelectorAll('.chkSingleM').forEach(c => {
+        c.addEventListener('change', () => {
+          if (c.checked) { selectedAllMouzas = false; selectedUserMouzasSet.add(c.value); }
+          else selectedUserMouzasSet.delete(c.value);
+          const inp = document.getElementById('allowedChakSearchInput');
+          const hadFocus = document.activeElement === inp;
+          const pos = inp ? inp.selectionStart : null;
+          renderMouzaCheckboxes(null);
+          if (hadFocus) {
+            const newInp = document.getElementById('allowedChakSearchInput');
+            if (newInp) { newInp.focus(); if (pos !== null) newInp.setSelectionRange(pos, pos); }
+          }
+        });
+      });
+    }
+
+    function getCheckedMouzas() {
+      if (selectedAllMouzas) return ['ALL'];
+      return Array.from(selectedUserMouzasSet);
+    }
+
+    let lastCreatedCreds = null;
+    document.getElementById('closeNewUserShareBtn').addEventListener('click', () => {
+      document.getElementById('newUserShareBar').classList.remove('show');
+    });
+    document.getElementById('newUserSendWaBtn').addEventListener('click', () => {
+      if (!lastCreatedCreds) return;
+      const targetWa = toWhatsAppIntl(lastCreatedCreds.waPhone || lastCreatedCreds.mobile);
+      const msg = `السلام علیکم ${lastCreatedCreds.name}!\nآپ کا قلعہ ٹریک (Qilla Track) اکاؤنٹ تیار ہو گیا ہے۔\n\n📱 موبائل نمبر: ${lastCreatedCreds.mobile}\n🔑 پاسورڈ: ${lastCreatedCreds.password}\n🌐 ایپ لنک: https://qillatrack.github.io/Qilla-Track/`;
+      window.open(`https://wa.me/${targetWa}?text=${encodeURIComponent(msg)}`, '_blank', 'noopener');
+    });
+
+    function resetUserForm() {
+      document.getElementById('userForm').reset();
+      document.getElementById('editUserKey').value = '';
+      document.getElementById('uMobile').readOnly = false;
+      const passField = document.getElementById('uPasswordField');
+      const passInp = document.getElementById('uPassword');
+      if (passField) passField.style.display = 'block';
+      if (passInp) { passInp.value = ''; passInp.type = 'password'; }
+      const eyeBtn = document.getElementById('toggleUPassBtn');
+      if (eyeBtn) eyeBtn.textContent = 'Show';
+      uDistrictEl.value = 'Rahim Yar Khan';
+      populateTehsilSelect(uTehsilEl, 'Rahim Yar Khan', 'Sadiq Abad', false);
+      document.getElementById('uMaxDevices').value = '1';
+      document.getElementById('userFormTitle').textContent = '➕ Add / Edit User Access';
+      document.getElementById('saveUserBtn').textContent = '💾 Save User Access';
+      document.getElementById('resetFormBtn').style.display = 'none';
+      setDefaultDates();
+      renderMouzaCheckboxes([]);
+    }
+    document.getElementById('resetFormBtn').addEventListener('click', resetUserForm);
+
+    document.getElementById('userForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const editKey = document.getElementById('editUserKey').value;
+      const existing = editKey ? (allUsers[editKey] || {}) : {};
+      const cleanMobile = sanitizeDigits(document.getElementById('uMobile').value, 11);
+
+      if (!editKey && !isValidMobile(cleanMobile)) {
+        showToast('⚠️ 11 digits ka durust Mobile Number likhein (e.g. 03001234567)');
+        document.getElementById('uMobile').focus();
+        return;
+      }
+
+      const authEmail = (editKey && existing.email) ? existing.email.trim().toLowerCase() : mobileToAuthEmail(cleanMobile);
+      const key = editKey || emailToKey(authEmail);
+      const existingRec = allUsers[key] || {};
+      const rawPassword = sanitizeDigits(document.getElementById('uPassword').value, 11);
+      const isBrandNewUser = !editKey && !allUsers[key];
+
+      if (isBrandNewUser && !isValidNumericPassword(rawPassword)) {
+        showToast('⚠️ Naye user ka Password sirf 4 se 11 ginti ke numbers (0-9) mein likhein!');
+        document.getElementById('uPassword').focus();
+        return;
+      }
+      if (!editKey && rawPassword && !isValidNumericPassword(rawPassword)) {
+        showToast('⚠️ Password sirf 4 se 11 ginti ke numbers (0-9) mein hona chahiye!');
+        document.getElementById('uPassword').focus();
+        return;
+      }
+
+      const saveBtn = document.getElementById('saveUserBtn');
+      saveBtn.disabled = true;
+      saveBtn.textContent = editKey ? 'Updating...' : 'Creating User...';
+
+      try {
+        let authNote = '';
+        let createdPasswordForShare = '';
+        if (!editKey && isValidNumericPassword(rawPassword)) {
+          try {
+            const secAuth = getSecondaryAuth();
+            await secAuth.createUserWithEmailAndPassword(authEmail, encodeClientPassword(rawPassword));
+            await secAuth.signOut();
+            authNote = ' (Login account created!)';
+            createdPasswordForShare = rawPassword;
+          } catch (authErr) {
+            if (authErr && authErr.code === 'auth/email-already-in-use') {
+              authNote = ' (Auth account already exists)';
+            } else {
+              showToast('⚠️ Auth Error: ' + (authErr.message || 'Could not create login account'));
+              return;
+            }
+          }
+        }
+
+        const newAllowed = getCheckedMouzas();
+        const prevAllowed = Array.isArray(existingRec.allowedMouzas) ? existingRec.allowedMouzas : [];
+        const existingNotifs = (existingRec.notifications && typeof existingRec.notifications === 'object') ? { ...existingRec.notifications } : {};
+
+        const adminBy = (auth && auth.currentUser && auth.currentUser.displayName) ? auth.currentUser.displayName : 'Qilla Track Admin';
+        const nowTs = Date.now();
+        let sentNotifCount = 0;
+
+        if (newAllowed.includes('ALL')) {
+          if (!editKey || !prevAllowed.includes('ALL')) {
+            existingNotifs['n_' + nowTs + '_all'] = {
+              title: 'Mouza Assigned',
+              message: 'All available Mouzas have been assigned to you.',
+              mouzaId: 'ALL',
+              by: adminBy,
+              createdAt: nowTs,
+              read: false
+            };
+            sentNotifCount++;
+          }
+        } else {
+          const newlyAdded = !editKey ? newAllowed : (prevAllowed.includes('ALL') ? newAllowed : newAllowed.filter(m => !prevAllowed.includes(m)));
+          newlyAdded.forEach((mId, idx) => {
+            existingNotifs['n_' + (nowTs + idx) + '_' + idx] = {
+              title: 'Mouza Assigned',
+              message: `Mouza "${mId}" has been assigned to you.`,
+              mouzaId: mId,
+              by: adminBy,
+              createdAt: nowTs + idx,
+              read: false
+            };
+            sentNotifCount++;
+          });
+        }
+
+        const existingResetVersions = (existingRec.girdawariResetVersions && typeof existingRec.girdawariResetVersions === 'object') ? { ...existingRec.girdawariResetVersions } : {};
+        if (editKey && !prevAllowed.includes('ALL') && !newAllowed.includes('ALL')) {
+          prevAllowed.filter(m => !newAllowed.includes(m)).forEach(mId => {
+            existingResetVersions[String(mId).replace(/[.#$\[\]\/]/g, '_')] = nowTs;
+          });
+        }
+
+        const altPhone = sanitizeDigits(document.getElementById('uPhone').value, 11);
+        const finalMobile = cleanMobile || extractDisplayMobile(existingRec);
+        const finalName = document.getElementById('uName').value.trim();
+
+        const payload = {
+          ...existingRec,
+          name: finalName,
+          fatherName: document.getElementById('uFather').value.trim(),
+          email: authEmail,
+          mobile: finalMobile,
+          phone: altPhone || finalMobile,
+          district: uDistrictEl.value || 'Rahim Yar Khan',
+          tehsil: uTehsilEl.value || 'Sadiq Abad',
+          subType: uSubType.value,
+          startDate: uStart.value,
+          endDate: uEnd.value,
+          maxDevices: parseInt(document.getElementById('uMaxDevices').value, 10) || 1,
+          allowedMouzas: newAllowed,
+          status: 'active',
+          blocked: existingRec.blocked || false,
+          devices: existingRec.devices || {},
+          lastSeen: existingRec.lastSeen || '',
+          notifications: existingNotifs,
+          girdawariResetVersions: existingResetVersions
+        };
+
+        await db.ref('users/' + key).set(payload);
+        showToast((editKey ? 'User updated!' : 'User saved!') + authNote + (sentNotifCount > 0 ? ` (+${sentNotifCount} alert sent)` : ''));
+
+        if (createdPasswordForShare) {
+          lastCreatedCreds = { name: finalName, mobile: finalMobile, waPhone: altPhone || finalMobile, password: createdPasswordForShare };
+          document.getElementById('newUserShareText').innerHTML = `✅ <b>${escHtml(finalName)}</b> created! Mobile: <b>${escHtml(finalMobile)}</b> | Password: <b>${escHtml(createdPasswordForShare)}</b>`;
+          document.getElementById('newUserShareBar').classList.add('show');
+        }
+        resetUserForm();
+      } catch (err) {
+        console.error(err);
+        showToast('Error saving user: ' + (err.message || ''));
+      } finally {
+        saveBtn.disabled = false;
+        saveBtn.textContent = document.getElementById('editUserKey').value ? '💾 Update User' : '💾 Save User Access';
+      }
+    });
+
+    // Clear All Old Users button
+    document.getElementById('clearAllUsersBtn').addEventListener('click', async () => {
+      const cnt = Object.keys(allUsers).length;
+      if (!cnt) { showToast('Koi user nahi hai.'); return; }
+      const ans = prompt(`⚠️ WARNING: Qilla Track ke tamam ${cnt} users permanently delete ho jayenge!
+Confirm karne ke liye DELETE likhein:`);
+      if (ans !== 'DELETE') { showToast('Cancelled'); return; }
+      await db.ref('users').remove();
+      showToast(`All ${cnt} users cleared from Qilla Track!`);
+    });
+
+    document.getElementById('userSearchInput').addEventListener('input', renderUsers);
+
+    function renderUsers() {
+      const container = document.getElementById('userList');
+      const q = (document.getElementById('userSearchInput').value || '').trim().toLowerCase();
+      const entries = Object.entries(allUsers).filter(([k, u]) => {
+        if (!u || typeof u !== 'object') return false;
+        if (!q) return true;
+        const devIds = Object.keys(getUserDevicesMap(u)).join(' ').toLowerCase();
+        return (u.name || '').toLowerCase().includes(q) ||
+               (u.fatherName || '').toLowerCase().includes(q) ||
+               (u.mobile || '').toLowerCase().includes(q) ||
+               (u.email || '').toLowerCase().includes(q) ||
+               (u.phone || '').toLowerCase().includes(q) ||
+               devIds.includes(q);
+      });
+
+      if (!entries.length) {
+        container.innerHTML = `<div style="color:#64748b;font-size:13px;">No registered clients yet.</div>`;
+        return;
+      }
+
+      const limitOptions = [
+        [1,'1 Device'],[2,'2 Devices'],[3,'3 Devices'],[4,'4 Devices'],[5,'5 Devices'],
+        [6,'6 Devices'],[7,'7 Devices'],[8,'8 Devices'],[9,'9 Devices'],[10,'10 Devices'],[999,'Unlimited']
+      ];
+
+      container.innerHTML = entries.map(([key, u]) => {
+        const d = calcDays(u.endDate, u.subType);
+        const isPend = u.status === 'pending';
+        const isRej = u.status === 'rejected';
+        const statusCls = u.blocked || isRej ? 'st-blocked' : (isPend || d.expired ? 'st-expired' : 'st-active');
+        const statusTxt = u.blocked ? 'Blocked' : (isPend ? '⏳ Pending' : (isRej ? '❌ Rejected' : (d.expired ? 'Expired' : `Active (${d.text})`)));
+        const allowed = Array.isArray(u.allowedMouzas)
+          ? (u.allowedMouzas.includes('ALL') ? 'All Chaks' : (u.allowedMouzas.length ? u.allowedMouzas.join(', ') : 'None'))
+          : 'None';
+        const lastSeen = u.lastSeen ? new Date(u.lastSeen).toLocaleString() : 'Never';
+
+        const devMap = getUserDevicesMap(u);
+        const devEntries = Object.entries(devMap);
+        const activeDevCount = devEntries.filter(([id, info]) => info && info.blocked !== true).length;
+        const maxDev = getMaxDevices(u);
+        const maxDevTxt = maxDev >= 999 ? 'Unlimited' : maxDev;
+
+        const devRowsHtml = devEntries.length ? `
+          <div class="dev-list">
+            ${devEntries.map(([devId, info]) => {
+              const isBlk = info.blocked === true;
+              const seen = info.lastSeen ? new Date(info.lastSeen).toLocaleString() : 'Active';
+              return `
+                <div class="dev-row ${isBlk ? 'dev-blocked' : ''}">
+                  <div>
+                    <span class="dev-id">${escHtml(devId)}</span>
+                    <span class="dev-meta"> • ${escHtml(info.info || 'Device')} • ${isBlk ? '<b style="color:#dc2626;">BLOCKED</b>' : `Seen: ${seen}`}</span>
+                  </div>
+                  <div style="display:flex;gap:5px;">
+                    <button class="btn ${isBlk ? 'btn-green' : 'btn-amber'} btn-sm" style="padding:4px 8px;font-size:11px;" onclick="toggleBlockDevice('${key}','${devId}',${info.legacy ? 'true' : 'false'})">${isBlk ? '✅ Unblock' : '🚫 Block'}</button>
+                    <button class="btn btn-light btn-sm" style="padding:4px 8px;font-size:11px;color:#dc2626;" onclick="removeSingleDevice('${key}','${devId}',${info.legacy ? 'true' : 'false'})">✕ Remove</button>
+                  </div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        ` : `<div style="font-size:12px;color:#64748b;margin-bottom:10px;padding:6px 10px;background:#f8fafc;border-radius:8px;">📱 No device logged in yet (Limit: <b>${maxDevTxt}</b>)</div>`;
+
+        return `
+          <div class="user-card">
+            <div class="user-top">
+              <div>
+                <div class="user-name">${escHtml(u.name || 'Unnamed')} ${u.fatherName ? `<span style="font-weight:600;font-size:12px;color:#475569;">(S/O ${escHtml(u.fatherName)})</span>` : ''}</div>
+                <div class="user-email" style="font-weight:700;color:#0d63b0;">📱 ${escHtml(extractDisplayMobile(u))}${(u.phone && sanitizeDigits(u.phone, 11) !== sanitizeDigits(extractDisplayMobile(u), 11)) ? ` <span style="color:#64748b;font-weight:500;">(WA: ${escHtml(u.phone)})</span>` : ''}</div>
+              </div>
+              <span class="status-pill ${statusCls}">${statusTxt}</span>
+            </div>
+            <div class="user-meta">
+              <div>District / Tehsil: <b>${escHtml(u.district || 'Rahim Yar Khan')} → ${escHtml(u.tehsil || '--')}</b></div>
+              <div>Plan: <b>${escHtml(u.subType || '1 Month')}</b></div>
+              <div>Validity: <b>${formatDate(u.startDate)} → ${u.subType === 'Lifetime' ? 'Lifetime' : formatDate(u.endDate)}</b></div>
+              <div>Devices: <b style="color:#0d63b0;">${activeDevCount} / ${maxDevTxt}</b></div>
+              <div>Allowed Chaks: <b>${escHtml(allowed)}</b></div>
+              <div>Last Seen: <b>${lastSeen}</b></div>
+            </div>
+            ${devRowsHtml}
+            <div class="user-actions">
+              <select class="limit-select" title="Change Max Devices" onchange="updateDeviceLimit('${key}', this.value)">
+                ${limitOptions.map(([val, lbl]) => `<option value="${val}" ${maxDev === val ? 'selected' : ''}>Limit: ${lbl}</option>`).join('')}
+              </select>
+              <button class="btn btn-primary btn-sm" onclick="editUser('${key}')">✏️ Edit / Renew</button>
+              <button class="btn btn-teal btn-sm" onclick="openSetPassModal('${key}')">🔑 Set New Password</button>
+              <button class="btn btn-amber btn-sm" onclick="resetDevice('${key}')">📱 Reset Devices</button>
+              <button class="btn btn-purple btn-sm" onclick="openResetGirdawariModal('${key}')">🔄 Reset Girdawari</button>
+              <button class="btn ${u.blocked ? 'btn-green' : 'btn-red'} btn-sm" onclick="toggleBlock('${key}')">${u.blocked ? '✅ Unblock' : '🚫 Block'}</button>
+              <button class="btn btn-light btn-sm" style="color:#dc2626;" onclick="deleteUser('${key}')">🗑️ Delete</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    window.updateDeviceLimit = async function (key, val) {
+      const n = parseInt(val, 10) || 1;
+      await db.ref(`users/${key}/maxDevices`).set(n);
+      showToast(`Device limit updated to ${n >= 999 ? 'Unlimited' : n + ' Device(s)'}!`);
+    };
+
+    window.removeSingleDevice = async function (userKey, devId, isLegacy) {
+      if (!confirm(`Remove device ${devId}?`)) return;
+      await db.ref(`users/${userKey}/devices/${devId}`).remove();
+      if (isLegacy || (allUsers[userKey] && allUsers[userKey].deviceId === devId)) {
+        await db.ref(`users/${userKey}/deviceId`).set('');
+        await db.ref(`users/${userKey}/deviceInfo`).set('');
+      }
+      showToast(`Device ${devId} removed!`);
+    };
+
+    window.toggleBlockDevice = async function (userKey, devId, isLegacy) {
+      const u = allUsers[userKey];
+      if (!u) return;
+      const cur = getUserDevicesMap(u)[devId];
+      const nextBlocked = !(cur && cur.blocked === true);
+      const nowIso = new Date().toISOString();
+      await db.ref(`users/${userKey}/devices/${devId}`).set({
+        info: (cur && cur.info) || 'Device',
+        addedAt: (cur && cur.addedAt) || nowIso,
+        lastSeen: (cur && cur.lastSeen) || nowIso,
+        blocked: nextBlocked
+      });
+      showToast(nextBlocked ? `Device ${devId} BLOCKED!` : `Device ${devId} UNBLOCKED!`);
+    };
+
+    window.editUser = function (key) {
+      const u = allUsers[key];
+      if (!u) return;
+      document.getElementById('editUserKey').value = key;
+      document.getElementById('uName').value = u.name || '';
+      document.getElementById('uFather').value = u.fatherName || '';
+      const mobVal = extractDisplayMobile(u);
+      document.getElementById('uMobile').value = sanitizeDigits(mobVal, 11) || mobVal;
+      document.getElementById('uMobile').readOnly = true;
+      const altP = sanitizeDigits(u.phone || '', 11);
+      document.getElementById('uPhone').value = (altP && altP !== sanitizeDigits(mobVal, 11)) ? altP : '';
+      const dist = (u.district && PUNJAB_DISTRICTS[u.district]) ? u.district : 'Rahim Yar Khan';
+      uDistrictEl.value = dist;
+      populateTehsilSelect(uTehsilEl, dist, u.tehsil || '', false);
+      uSubType.value = Array.from(uSubType.options).some(o => o.value === u.subType) ? u.subType : '1 Month';
+      uStart.value = u.startDate || new Date().toISOString().slice(0, 10);
+      uEnd.value = u.endDate || addDaysIso(uStart.value, 30);
+      const maxD = getMaxDevices(u);
+      document.getElementById('uMaxDevices').value = String([1,2,3,4,5,6,7,8,9,10,999].includes(maxD) ? maxD : 1);
+      const passField = document.getElementById('uPasswordField');
+      if (passField) passField.style.display = 'none';
+      const passInp = document.getElementById('uPassword');
+      if (passInp) passInp.value = '';
+      activeAllowedDistrict = dist;
+      renderMouzaCheckboxes(Array.isArray(u.allowedMouzas) ? u.allowedMouzas : []);
+      document.getElementById('userFormTitle').textContent = `✏️ Editing: ${u.name}`;
+      document.getElementById('saveUserBtn').textContent = '💾 Update User';
+      document.getElementById('resetFormBtn').style.display = 'inline-flex';
+      switchAdminTab('users');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    };
+
+    window.resetDevice = async function (key) {
+      if (!confirm('Reset ALL Devices for this user?')) return;
+      await db.ref(`users/${key}/devices`).remove();
+      await db.ref(`users/${key}/deviceId`).set('');
+      await db.ref(`users/${key}/deviceInfo`).set('');
+      showToast('All devices reset!');
+    };
+
+    window.toggleBlock = async function (key) {
+      const u = allUsers[key];
+      if (!u) return;
+      await db.ref(`users/${key}/blocked`).set(!u.blocked);
+      showToast(!u.blocked ? 'User BLOCKED!' : 'User UNBLOCKED!');
+    };
+
+    window.deleteUser = async function (key) {
+      if (!confirm('Delete this user permanently?')) return;
+      await db.ref(`users/${key}`).remove();
+      showToast('User deleted');
+    };
+
+    // ==================== SET NEW CLIENT PASSWORD MODAL (4–11 DIGITS + WHATSAPP) ====================
+    let setPassTargetKey = '';
+    let lastResetPassVal = '';
+    const setPassModal = document.getElementById('setPassModal');
+    const rstNewPassInput = document.getElementById('rstNewPassInput');
+    const setPassMsgBox = document.getElementById('setPassMsgBox');
+    const sendNewPassWaBtn = document.getElementById('sendNewPassWaBtn');
+
+    function showSetPassMsg(txt, ok = false) {
+      setPassMsgBox.style.display = 'block';
+      setPassMsgBox.style.background = ok ? '#ecfdf5' : '#fef2f2';
+      setPassMsgBox.style.color = ok ? '#065f46' : '#991b1b';
+      setPassMsgBox.style.border = ok ? '1px solid #a7f3d0' : '1px solid #fecaca';
+      setPassMsgBox.innerHTML = txt;
+    }
+
+    window.openSetPassModal = function (key) {
+      const u = allUsers[key];
+      if (!u) return;
+      setPassTargetKey = key;
+      lastResetPassVal = '';
+      const mob = extractDisplayMobile(u);
+      const authEm = (u.email || mobileToAuthEmail(mob)).trim().toLowerCase();
+      document.getElementById('setPassUserInfo').innerHTML = `<b>${escHtml(u.name || 'Client')}</b><br/>Mobile Number: <b style="color:#0d63b0;">${escHtml(mob)}</b>`;
+      document.getElementById('setPassAuthEmailTag').textContent = authEm;
+      rstNewPassInput.value = '';
+      setPassMsgBox.style.display = 'none';
+      sendNewPassWaBtn.style.display = 'none';
+      setPassModal.classList.add('open');
+      setTimeout(() => rstNewPassInput.focus(), 60);
+    };
+
+    function closeSetPassModal() {
+      setPassModal.classList.remove('open');
+      setPassTargetKey = '';
+      lastResetPassVal = '';
+    }
+    document.getElementById('closeSetPassBtn').addEventListener('click', closeSetPassModal);
+    document.getElementById('cancelSetPassBtn').addEventListener('click', closeSetPassModal);
+    setPassModal.addEventListener('click', (e) => { if (e.target === setPassModal) closeSetPassModal(); });
+
+    document.getElementById('copyAuthEmailBtn').addEventListener('click', () => {
+      const txt = document.getElementById('setPassAuthEmailTag').textContent.trim();
+      if (!txt) return;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(txt).then(() => showToast('Auth ID copied: ' + txt));
+      } else {
+        showToast(txt);
+      }
+    });
+
+    document.getElementById('genRandPassBtn').addEventListener('click', () => {
+      const rand6 = String(Math.floor(100000 + Math.random() * 900000));
+      rstNewPassInput.value = rand6;
+      rstNewPassInput.focus();
+    });
+
+    document.getElementById('setPassForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (!setPassTargetKey) return;
+      const u = allUsers[setPassTargetKey];
+      if (!u) return;
+
+      const newPass = sanitizeDigits(rstNewPassInput.value, 11);
+      if (!isValidNumericPassword(newPass)) {
+        showSetPassMsg('⚠️ Password sirf ginti ke <b>4 se 11 numbers (0–9)</b> mein likhein.');
+        return;
+      }
+
+      const mob = extractDisplayMobile(u);
+      const authEm = (u.email || mobileToAuthEmail(mob)).trim().toLowerCase();
+      const btn = document.getElementById('confirmSetPassBtn');
+      btn.disabled = true;
+      btn.textContent = 'Saving...';
+      setPassMsgBox.style.display = 'none';
+      sendNewPassWaBtn.style.display = 'none';
+
+      try {
+        const secAuth = getSecondaryAuth();
+        await secAuth.createUserWithEmailAndPassword(authEm, encodeClientPassword(newPass));
+        await secAuth.signOut();
+        lastResetPassVal = newPass;
+        showSetPassMsg(`✅ Naya Password set ho gaya!<br/>📱 Mobile: <b>${escHtml(mob)}</b> &nbsp;|&nbsp; 🔑 Password: <b>${escHtml(newPass)}</b><br/>Ab neeche <b>Send on WhatsApp</b> button daba kar client ko bhej dein.`, true);
+        sendNewPassWaBtn.style.display = 'inline-flex';
+        showToast('✅ New password saved successfully!');
+      } catch (err) {
+        console.error(err);
+        if (err && err.code === 'auth/email-already-in-use') {
+          showSetPassMsg(`⚠️ Purana login abhi Firebase Auth mein mojood hai!<br/>Pehle upar <b>Open Firebase Auth</b> button par click kar ke <b>${escHtml(authEm)}</b> ko <b>Delete</b> karein, phir dobara <b>Save New Password</b> dabayein.`);
+        } else {
+          showSetPassMsg('⚠️ Error: ' + escHtml((err && err.message) || 'Password set nahi ho saka.'));
+        }
+      } finally {
+        btn.disabled = false;
+        btn.textContent = '💾 Save New Password';
+      }
+    });
+
+    sendNewPassWaBtn.addEventListener('click', () => {
+      if (!setPassTargetKey || !lastResetPassVal) return;
+      const u = allUsers[setPassTargetKey];
+      if (!u) return;
+      const mob = extractDisplayMobile(u);
+      const waTarget = toWhatsAppIntl(u.phone || mob);
+      const msg = `السلام علیکم ${u.name || ''}!
+آپ کا قلعہ ٹریک (Qilla Track) ایپ کا نیا پاسورڈ سیٹ کر دیا گیا ہے۔
+
+📱 موبائل نمبر: ${mob}
+🔑 نیا پاسورڈ: ${lastResetPassVal}
+
+اب اپنے موبائل نمبر اور اس نئے پاسورڈ کے ساتھ لاگ ان کر لیں (آپ کے تمام چک اور گرداوری محفوظ ہیں)۔`;
+      window.open(`https://wa.me/${waTarget}?text=${encodeURIComponent(msg)}`, '_blank', 'noopener');
+    });
+
+    // ==================== RESET GIRDAWARI MODAL ====================
+    let resetGirdTargetKey = '';
+    const resetGirdModal = document.getElementById('resetGirdawariModal');
+    const resetGirdChakSelect = document.getElementById('resetGirdChakSelect');
+
+    function chakToResetKey(chakId) {
+      return String(chakId || '').replace(/[.#$\[\]\/]/g, '_');
+    }
+
+    window.openResetGirdawariModal = function (key) {
+      const u = allUsers[key];
+      if (!u) return;
+      resetGirdTargetKey = key;
+      document.getElementById('resetGirdUserInfo').innerHTML = `Client: <b>${escHtml(u.name || 'Unnamed')}</b> (📱 ${escHtml(extractDisplayMobile(u))})`;
+      const allowed = Array.isArray(u.allowedMouzas) ? u.allowedMouzas : [];
+      const chaks = allowed.includes('ALL')
+        ? Object.keys(allMouzas).sort((a, b) => a.localeCompare(b, undefined, { numeric: true }))
+        : allowed.slice().sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
+      let opts = '<option value="ALL">⚠️ ALL Chaks (تمام چکوں کی گرداوری ری سیٹ کریں)</option>';
+      chaks.forEach(c => { opts += `<option value="${escHtml(c)}">Chak ${escHtml(c)}</option>`; });
+      resetGirdChakSelect.innerHTML = opts;
+      resetGirdModal.classList.add('open');
+    };
+
+    function closeResetGirdModal() { resetGirdModal.classList.remove('open'); resetGirdTargetKey = ''; }
+    document.getElementById('closeResetGirdBtn').addEventListener('click', closeResetGirdModal);
+    document.getElementById('cancelResetGirdBtn').addEventListener('click', closeResetGirdModal);
+    resetGirdModal.addEventListener('click', (e) => { if (e.target === resetGirdModal) closeResetGirdModal(); });
+
+    document.getElementById('confirmResetGirdBtn').addEventListener('click', async () => {
+      if (!resetGirdTargetKey) return;
+      const u = allUsers[resetGirdTargetKey];
+      if (!u) return;
+      const selectedChak = resetGirdChakSelect.value;
+      const label = selectedChak === 'ALL' ? 'ALL Chaks' : `Chak ${selectedChak}`;
+      if (!confirm(`Confirm Reset Girdawari for ${u.name} (${label})?`)) return;
+      const rKey = selectedChak === 'ALL' ? 'ALL' : chakToResetKey(selectedChak);
+      const nowTs = Date.now();
+      await db.ref(`users/${resetGirdTargetKey}/girdawariResetVersions/${rKey}`).set(nowTs);
+      await db.ref(`users/${resetGirdTargetKey}/notifications/n_rst_${nowTs}`).set({
+        title: 'Girdawari Reset',
+        message: selectedChak === 'ALL' ? 'Admin has reset Girdawari records for all your Chaks.' : `Admin has reset Girdawari records for Chak "${selectedChak}".`,
+        mouzaId: selectedChak,
+        by: 'Qilla Track Admin',
+        createdAt: nowTs,
+        read: false
+      });
+      showToast(`Girdawari reset triggered for ${label}!`);
+      closeResetGirdModal();
+    });
+
+    // ==================== TAB 3: MOUZA / KML MANAGER ====================
+    function countMurabbasKillas(murabbasObj) {
+      if (!murabbasObj || typeof murabbasObj !== 'object') return 0;
+      const list = Array.isArray(murabbasObj) ? murabbasObj : Object.values(murabbasObj);
+      return list.reduce((sum, mv) => {
+        if (!mv || typeof mv !== 'object') return sum;
+        const kLen = (Array.isArray(mv.k) && mv.k.length > 0 && mv.k.length < 25) ? mv.k.length : 25;
+        return sum + kLen;
+      }, 0);
+    }
+
+    function extractChakNameFromFilename(filename) {
+      return String(filename || '')
+        .replace(/\.kml$/i, '')
+        .trim()
+        .replace(/[.#$\[\]\/]/g, '-');
+    }
+
+    function parseKmlTextToMurabbas(xmlText) {
+      const xml = new DOMParser().parseFromString(xmlText, 'text/xml');
+      const folders = Array.from(xml.getElementsByTagName('Folder'));
+      let targetPms = [];
+      const murabbaFolder = folders.find(f => {
+        const n = f.getElementsByTagName('name')[0];
+        const txt = n ? n.textContent.toLowerCase() : '';
+        const hasPolys = f.getElementsByTagName('Polygon').length > 0;
+        return hasPolys && (txt.includes('مربع حد') || txt.includes('murabba') || txt.includes('red lines'));
+      }) || folders.find(f => f.getElementsByTagName('Polygon').length > 0);
+      if (murabbaFolder) {
+        targetPms = Array.from(murabbaFolder.getElementsByTagName('Placemark'));
+      } else {
+        targetPms = Array.from(xml.getElementsByTagName('Placemark')).filter(pm => {
+          if (!pm.getElementsByTagName('Polygon')[0]) return false;
+          const n = pm.getElementsByTagName('name')[0];
+          const txt = n ? n.textContent : '';
+          return !txt.includes('قلعہ') && !txt.toLowerCase().includes('killa');
+        });
+      }
+      const murabbas = {};
+      let partialCount = 0;
+      targetPms.forEach(pm => {
+        const nameEl = pm.getElementsByTagName('name')[0];
+        const polyEl = pm.getElementsByTagName('Polygon')[0];
+        const coordsEl = polyEl ? polyEl.getElementsByTagName('coordinates')[0] : null;
+        if (!nameEl || !coordsEl) return;
+        let pts = coordsEl.textContent.trim().split(/\s+/).map(s => {
+          const p = s.split(',');
+          return [Number(parseFloat(p[1]).toFixed(7)), Number(parseFloat(p[0]).toFixed(7))];
+        }).filter(p => !isNaN(p[0]) && !isNaN(p[1]));
+        if (pts.length > 1 && pts[0][0] === pts[pts.length - 1][0] && pts[0][1] === pts[pts.length - 1][1]) {
+          pts = pts.slice(0, -1);
+        }
+        if (pts.length >= 4) {
+          const name = nameEl.textContent.trim();
+          const safeKey = name.replace(/[\/.#$\[\]]/g, '_');
+
+          let fcPts = null;
+          let kArr = null;
+          const dataEls = Array.from(pm.getElementsByTagName('Data'));
+          dataEls.forEach(dEl => {
+            const dName = (dEl.getAttribute('name') || '').trim();
+            const valEl = dEl.getElementsByTagName('value')[0];
+            const rawVal = valEl ? valEl.textContent.trim() : '';
+            if (!rawVal) return;
+            if (dName === 'fullCorners') {
+              const parsedFc = rawVal.split(/\s+/).map(tok => {
+                const p = tok.split(',');
+                const a = parseFloat(p[0]), b = parseFloat(p[1]);
+                if (isNaN(a) || isNaN(b)) return null;
+                return (a > 50 && b < 50)
+                  ? [Number(b.toFixed(7)), Number(a.toFixed(7))]
+                  : [Number(a.toFixed(7)), Number(b.toFixed(7))];
+              }).filter(Boolean);
+              if (parsedFc.length >= 4) fcPts = parsedFc.slice(0, 4);
+            } else if (dName === 'killas') {
+              const parsedK = Array.from(new Set(
+                rawVal.split(/[,\s]+/)
+                  .map(x => parseInt(x.trim(), 10))
+                  .filter(x => !isNaN(x) && x >= 1 && x <= 25)
+              )).sort((a, b) => a - b);
+              if (parsedK.length > 0 && parsedK.length < 25) kArr = parsedK;
+            }
+          });
+
+          const rec = { n: name, c: pts };
+          if (fcPts && kArr) {
+            rec.fc = fcPts;
+            rec.k = kArr;
+            partialCount++;
+          }
+          murabbas[safeKey] = rec;
+        }
+      });
+      const count = Object.keys(murabbas).length;
+      const totalKillas = countMurabbasKillas(murabbas);
+      return { murabbas, count, totalKillas, partialCount };
+    }
+
+    // Mode switcher: Single vs Multiple (Bulk) KML Upload
+    function setKmlUploadMode(mode) {
+      const isBulk = mode === 'bulk';
+      document.getElementById('kmlModeSingleBtn').classList.toggle('active', !isBulk);
+      document.getElementById('kmlModeBulkBtn').classList.toggle('active', isBulk);
+      document.getElementById('kmlSingleSection').style.display = isBulk ? 'none' : 'block';
+      document.getElementById('kmlBulkSection').style.display = isBulk ? 'block' : 'none';
+    }
+    document.getElementById('kmlModeSingleBtn').addEventListener('click', () => setKmlUploadMode('single'));
+    document.getElementById('kmlModeBulkBtn').addEventListener('click', () => setKmlUploadMode('bulk'));
+
+    // SINGLE KML File Upload (Auto-fills Chak Name from Filename — Editable!)
+    document.getElementById('kFileInput').addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const autoName = extractChakNameFromFilename(file.name);
+      document.getElementById('kChakId').value = autoName;
+
+      const preview = document.getElementById('kmlPreviewBox');
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const parsed = parseKmlTextToMurabbas(reader.result);
+          if (!parsed.count) {
+            preview.style.display = 'block';
+            preview.innerHTML = '⚠️ Is KML file mein koi valid Murabba boundary nahi mili.';
+            parsedKmlMurabbas = null;
+            document.getElementById('saveKmlBtn').disabled = true;
+            document.getElementById('mergeKmlBtn').disabled = true;
+            return;
+          }
+          const partialTag = parsed.partialCount > 0 ? ` • <b>${parsed.partialCount} Partial</b>` : '';
+          parsedKmlMurabbas = parsed.murabbas;
+          preview.style.display = 'block';
+          preview.innerHTML = `✅ Parsed <b>${parsed.count} Murabbas</b> (${parsed.totalKillas} Killas${partialTag}) from <b>${escHtml(file.name)}</b> → Chak Name: <b>${escHtml(autoName)}</b> (editable). Ready to save!`;
+          document.getElementById('saveKmlBtn').disabled = false;
+          document.getElementById('mergeKmlBtn').disabled = false;
+        } catch (err) {
+          showToast('Error reading KML file');
+        }
+      };
+      reader.readAsText(file);
+    });
+
+    async function saveKmlToCloud(mergeMode) {
+      const district = kDistrictEl.value.trim();
+      const tehsil = kTehsilEl.value.trim();
+      const id = document.getElementById('kChakId').value.trim().replace(/[.#$\[\]\/]/g, '-');
+      if (!mergeMode && (!district || !tehsil)) {
+        showToast('Pehle District aur Tehsil select karein!');
+        return;
+      }
+      if (!id || !parsedKmlMurabbas) { showToast('Enter Chak Name & select a KML file first'); return; }
+
+      const nowTs = Date.now();
+      if (mergeMode && allMouzas[id]) {
+        await db.ref(`mouzas/${id}/murabbas`).update(parsedKmlMurabbas);
+        const upd = { updatedAt: nowTs };
+        if (district) upd.district = district;
+        if (tehsil) upd.tehsil = tehsil;
+        await db.ref(`mouzas/${id}`).update(upd);
+        const mSnap = await db.ref(`mouzas/${id}/murabbas`).once('value');
+        const freshM = mSnap.val() || {};
+        loadedMurabbasCache[id] = freshM;
+        const cnt = Object.keys(freshM).length;
+        const kCnt = countMurabbasKillas(freshM);
+        const prev = allMouzas[id] || {};
+        await db.ref(`mouzas/__index__/${id}`).set({
+          id,
+          halqa: prev.halqa || '',
+          district: district || prev.district || 'Rahim Yar Khan',
+          tehsil: tehsil || prev.tehsil || '',
+          count: cnt,
+          killaCount: kCnt,
+          updatedAt: nowTs
+        });
+        showToast(`Merged Murabbas into ${id} (Total: ${cnt} Murabbas / ${kCnt} Killas)!`);
+      } else {
+        const cnt = Object.keys(parsedKmlMurabbas).length;
+        const kCnt = countMurabbasKillas(parsedKmlMurabbas);
+        await db.ref(`mouzas/${id}`).set({ id, halqa: '', district, tehsil, updatedAt: nowTs, murabbas: parsedKmlMurabbas });
+        await db.ref(`mouzas/__index__/${id}`).set({ id, halqa: '', district, tehsil, count: cnt, killaCount: kCnt, updatedAt: nowTs });
+        loadedMurabbasCache[id] = parsedKmlMurabbas;
+        showToast(`Chak ${id} saved to ${district} → ${tehsil} (${cnt} Murabbas / ${kCnt} Killas)!`);
+      }
+      parsedKmlMurabbas = null;
+      document.getElementById('kFileInput').value = '';
+      document.getElementById('kChakId').value = '';
+      document.getElementById('kmlPreviewBox').style.display = 'none';
+      document.getElementById('saveKmlBtn').disabled = true;
+      document.getElementById('mergeKmlBtn').disabled = true;
+    }
+
+    document.getElementById('saveKmlBtn').addEventListener('click', () => saveKmlToCloud(false));
+    document.getElementById('mergeKmlBtn').addEventListener('click', () => saveKmlToCloud(true));
+
+    // MULTIPLE (BULK) KML Upload Engine
+    function renderBulkPreview() {
+      const sumEl = document.getElementById('kmlBulkSummary');
+      const listEl = document.getElementById('kmlBulkPreviewList');
+      const saveBtn = document.getElementById('saveBulkKmlBtn');
+      const clrBtn = document.getElementById('clearBulkKmlBtn');
+
+      if (!bulkParsedItems.length) {
+        sumEl.style.display = 'none';
+        listEl.style.display = 'none';
+        saveBtn.disabled = true;
+        saveBtn.textContent = '☁️ Upload All Chaks to Cloud';
+        clrBtn.style.display = 'none';
+        return;
+      }
+
+      const validItems = bulkParsedItems.filter(x => x.valid);
+      const invalidCnt = bulkParsedItems.length - validItems.length;
+      sumEl.style.display = 'block';
+      sumEl.innerHTML = `📚 Selected <b>${bulkParsedItems.length} KML file(s)</b> — <b>${validItems.length} Ready</b>${invalidCnt > 0 ? ` • <span style="color:#dc2626;"><b>${invalidCnt} Invalid</b> (skipped)</span>` : ''}. Har file ka naam uska Chak Name ban gaya hai (aap chahein to edit kar sakte hain).`;
+
+      listEl.style.display = 'flex';
+      listEl.innerHTML = bulkParsedItems.map((it, idx) => {
+        if (!it.valid) {
+          return `
+            <div class="bulk-row invalid">
+              <div><b>❌ ${escHtml(it.fileName)}</b> — <span style="color:#b91c1c;">No valid Murabbas found</span></div>
+              <button type="button" class="btn btn-light btn-sm" style="padding:3px 7px;font-size:11px;color:#dc2626;" data-rm-bulk="${idx}">✕</button>
+            </div>
+          `;
+        }
+        const existsTag = allMouzas[it.chakId] ? `<span style="font-size:10.5px;background:#fef3c7;color:#b45309;padding:1px 6px;border-radius:999px;font-weight:700;">Overwrite</span>` : '';
+        return `
+          <div class="bulk-row">
+            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+              <input type="text" class="bulk-chak-input" data-bulk-idx="${idx}" value="${escHtml(it.chakId)}" title="Chak Name (Editable)" />
+              <span style="color:#0d63b0;font-weight:700;">${it.count} Murabbas (${it.totalKillas} Killas${it.partialCount > 0 ? ', ' + it.partialCount + ' Partial' : ''})</span>
+              ${existsTag}
+            </div>
+            <div style="display:flex;align-items:center;gap:6px;">
+              <span style="font-size:11px;color:#64748b;">${escHtml(it.fileName)}</span>
+              <button type="button" class="btn btn-light btn-sm" style="padding:3px 7px;font-size:11px;color:#dc2626;" data-rm-bulk="${idx}">✕</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      listEl.querySelectorAll('[data-bulk-idx]').forEach(inp => {
+        inp.addEventListener('input', () => {
+          const idx = parseInt(inp.getAttribute('data-bulk-idx'), 10);
+          if (bulkParsedItems[idx]) {
+            bulkParsedItems[idx].chakId = inp.value.trim().replace(/[.#$\[\]\/]/g, '-');
+          }
+        });
+      });
+      listEl.querySelectorAll('[data-rm-bulk]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const idx = parseInt(btn.getAttribute('data-rm-bulk'), 10);
+          bulkParsedItems.splice(idx, 1);
+          renderBulkPreview();
+        });
+      });
+
+      saveBtn.disabled = validItems.length === 0;
+      saveBtn.textContent = validItems.length > 0 ? `☁️ Upload All ${validItems.length} Chak(s) to Cloud` : '☁️ Upload All Chaks to Cloud';
+      clrBtn.style.display = 'inline-flex';
+    }
+
+    function readFileAsTextAsync(file) {
+      return new Promise((resolve, reject) => {
+        const r = new FileReader();
+        r.onload = () => resolve(r.result);
+        r.onerror = () => reject(new Error('File read error'));
+        r.readAsText(file);
+      });
+    }
+
+    document.getElementById('kBulkFilesInput').addEventListener('change', async (e) => {
+      const files = Array.from(e.target.files || []);
+      if (!files.length) return;
+      bulkParsedItems = [];
+      const sumEl = document.getElementById('kmlBulkSummary');
+      sumEl.style.display = 'block';
+      sumEl.textContent = `⏳ Parsing ${files.length} KML file(s)...`;
+
+      for (const file of files) {
+        try {
+          const txt = await readFileAsTextAsync(file);
+          const parsed = parseKmlTextToMurabbas(txt);
+          const chakId = extractChakNameFromFilename(file.name);
+          bulkParsedItems.push({
+            fileName: file.name,
+            chakId,
+            valid: parsed.count > 0 && !!chakId,
+            murabbas: parsed.murabbas,
+            count: parsed.count,
+            totalKillas: parsed.totalKillas,
+            partialCount: parsed.partialCount
+          });
+        } catch (err) {
+          bulkParsedItems.push({
+            fileName: file.name,
+            chakId: extractChakNameFromFilename(file.name),
+            valid: false,
+            murabbas: null,
+            count: 0,
+            totalKillas: 0,
+            partialCount: 0
+          });
+        }
+      }
+      renderBulkPreview();
+    });
+
+    document.getElementById('clearBulkKmlBtn').addEventListener('click', () => {
+      bulkParsedItems = [];
+      document.getElementById('kBulkFilesInput').value = '';
+      renderBulkPreview();
+    });
+
+    document.getElementById('saveBulkKmlBtn').addEventListener('click', async () => {
+      const district = kDistrictEl.value.trim();
+      const tehsil = kTehsilEl.value.trim();
+      if (!district || !tehsil) {
+        showToast('Pehle District aur Tehsil select karein!');
+        return;
+      }
+      const ready = bulkParsedItems.filter(x => x.valid && x.chakId && x.murabbas);
+      if (!ready.length) {
+        showToast('Upload ke liye koi valid KML file nahi hai.');
+        return;
+      }
+
+      const btn = document.getElementById('saveBulkKmlBtn');
+      const clrBtn = document.getElementById('clearBulkKmlBtn');
+      btn.disabled = true;
+      clrBtn.disabled = true;
+      let uploaded = 0;
+
+      try {
+        for (let i = 0; i < ready.length; i++) {
+          const it = ready[i];
+          const id = it.chakId.trim().replace(/[.#$\[\]\/]/g, '-');
+          if (!id) continue;
+          btn.textContent = `⏳ Uploading ${i + 1} / ${ready.length} (${id})...`;
+          const nowTs = Date.now();
+          await db.ref(`mouzas/${id}`).set({
+            id,
+            halqa: '',
+            district,
+            tehsil,
+            updatedAt: nowTs,
+            murabbas: it.murabbas
+          });
+          await db.ref(`mouzas/__index__/${id}`).set({
+            id,
+            halqa: '',
+            district,
+            tehsil,
+            count: it.count,
+            killaCount: it.totalKillas,
+            updatedAt: nowTs
+          });
+          loadedMurabbasCache[id] = it.murabbas;
+          uploaded++;
+        }
+        showToast(`✅ ${uploaded} Chaks uploaded to ${district} → ${tehsil}!`);
+        bulkParsedItems = [];
+        document.getElementById('kBulkFilesInput').value = '';
+        renderBulkPreview();
+      } catch (err) {
+        console.error(err);
+        showToast(`Uploaded ${uploaded}/${ready.length} — Error: ` + (err.message || ''));
+      } finally {
+        clrBtn.disabled = false;
+        if (bulkParsedItems.length) renderBulkPreview();
+      }
+    });
+
+    document.getElementById('mouzaManagerSearch').addEventListener('input', renderMouzaManager);
+
+    window.updateChakTehsil = async function (chakId, newTehsil) {
+      if (!chakId) return;
+      const dist = getMouzaDistrict({ tehsil: newTehsil });
+      const nowTs = Date.now();
+      await db.ref(`mouzas/${chakId}`).update({ tehsil: newTehsil || '', district: dist, updatedAt: nowTs });
+      await db.ref(`mouzas/__index__/${chakId}`).update({ tehsil: newTehsil || '', district: dist, updatedAt: nowTs });
+      showToast(`Chak ${chakId} → ${dist} / ${newTehsil}`);
+    };
+
+    function renderMouzaManager() {
+      const box = document.getElementById('mouzaManagerList');
+      const filterBar = document.getElementById('mouzaTehsilFilterBar');
+      const selDist = mouzaDistrictFilterEl ? mouzaDistrictFilterEl.value : 'ALL';
+      const allIds = Object.keys(allMouzas).sort((a, b) => a.localeCompare(b, undefined, { numeric: true, sensitivity: 'base' }));
+
+      const distFilteredIds = selDist === 'ALL'
+        ? allIds
+        : allIds.filter(id => getMouzaDistrict(allMouzas[id]) === selDist);
+
+      const tehsilsForBar = selDist === 'ALL' ? PUNJAB_DISTRICTS['Rahim Yar Khan'] : (PUNJAB_DISTRICTS[selDist] || []);
+      const mgrTehsilBtnsHtml = tehsilsForBar.map(t => {
+        const cnt = distFilteredIds.filter(id => getMouzaTehsil(id).toLowerCase() === t.toLowerCase()).length;
+        return `
+          <button type="button" class="tehsil-pick-btn ${activeManagerTehsilFilter === t ? 'active' : ''}" data-mf="${escHtml(t)}">
+            <span>📍 ${escHtml(t)}</span><span class="tehsil-count">${cnt}</span>
+          </button>
+        `;
+      }).join('');
+
+      if (filterBar) {
+        filterBar.innerHTML = `
+          <div class="tehsil-btn-row">
+            <button type="button" class="tehsil-pick-btn ${activeManagerTehsilFilter === 'ALL' ? 'active' : ''}" data-mf="ALL">
+              <span>All</span><span class="tehsil-count">${distFilteredIds.length}</span>
+            </button>
+            ${mgrTehsilBtnsHtml}
+          </div>
+        `;
+        filterBar.querySelectorAll('[data-mf]').forEach(b => {
+          b.addEventListener('click', () => {
+            activeManagerTehsilFilter = b.getAttribute('data-mf');
+            renderMouzaManager();
+          });
+        });
+      }
+
+      if (!allIds.length) {
+        box.innerHTML = `<div style="color:#64748b;font-size:13px;">Cloud mein abhi koi Chak nahi hai. Upar se apni <b>.KML</b> file upload karein!</div>`;
+        return;
+      }
+
+      let ids = distFilteredIds.filter(id => {
+        if (activeManagerTehsilFilter === 'ALL') return true;
+        return getMouzaTehsil(id).toLowerCase() === activeManagerTehsilFilter.toLowerCase();
+      });
+
+      const q = (document.getElementById('mouzaManagerSearch').value || '').trim();
+      ids = filterAndRankChakIds(ids, q);
+
+      if (!ids.length) {
+        box.innerHTML = `<div style="color:#64748b;font-size:13px;">Is filter / search mein koi Chak nahi mila.</div>`;
+        return;
+      }
+
+      box.innerHTML = ids.map(id => {
+        const m = allMouzas[id];
+        const curD = getMouzaDistrict(m);
+        const curT = getMouzaTehsil(id);
+        const distTehsils = PUNJAB_DISTRICTS[curD] || [];
+        const mCnt = Number(m.count) || (loadedMurabbasCache[id] ? Object.keys(loadedMurabbasCache[id]).length : 0);
+        const safeIdAttr = escHtml(id);
+        const safeIdJs = id.replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+        return `
+          <div class="mouza-card">
+            <div class="mouza-head">
+              <div>
+                <div style="font-size:15px;font-weight:800;">Chak ${safeIdAttr} ${m.halqa ? `<span style="font-size:12px;color:#64748b;font-weight:600;">(${escHtml(m.halqa)})</span>` : ''}
+                  <span class="tehsil-badge tb-ryk">${escHtml(curD)} • ${escHtml(curT || 'Unset')}</span>
+                </div>
+                <div style="font-size:12px;color:#0d63b0;font-weight:700;">${mCnt} Murabbas • ${Number(m.killaCount) || (mCnt * 25)} Killas</div>
+              </div>
+              <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+                <select class="tehsil-inline-select ${curT ? '' : 'unset'}" title="Change Tehsil" onchange="updateChakTehsil('${safeIdJs}', this.value)">
+                  ${!curT ? '<option value="" selected>⚠️ Set Tehsil</option>' : ''}
+                  ${distTehsils.map(t => `<option value="${escHtml(t)}" ${curT.toLowerCase() === t.toLowerCase() ? 'selected' : ''}>${escHtml(t)}</option>`).join('')}
+                </select>
+                <button class="btn btn-light btn-sm" onclick="toggleMurabbas('${safeIdJs}')">📂 Murabbas</button>
+                <button class="btn btn-red btn-sm" onclick="deleteChak('${safeIdJs}')">🗑️ Delete</button>
+              </div>
+            </div>
+            <div class="murabba-tags" id="mtags_${safeIdAttr}" style="display:none;"></div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderLazyMurabbaTags(id, murabbasObj) {
+      const el = document.getElementById('mtags_' + id);
+      if (!el) return;
+      const mEntries = murabbasObj ? Object.entries(murabbasObj) : [];
+      mEntries.sort((a, b) => (a[1].n || '').localeCompare(b[1].n || '', undefined, { numeric: true }));
+      const safeIdJs = id.replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+      if (!mEntries.length) {
+        el.innerHTML = `<span style="font-size:12px;color:#64748b;">No murabbas in this Chak.</span>`;
+        return;
+      }
+      el.innerHTML = mEntries.map(([mk, mv]) => {
+        const kBadge = (Array.isArray(mv.k) && mv.k.length > 0 && mv.k.length < 25) ? ` <small style="color:#d97706;">(${mv.k.length}K)</small>` : '';
+        return `<span class="m-tag">${escHtml(mv.n)}${kBadge} <button onclick="deleteMurabba('${safeIdJs}','${mk.replace(/'/g, "\\'")}','${String(mv.n || '').replace(/'/g, "\\'")}')" title="Delete">✕</button></span>`;
+      }).join('');
+    }
+
+    window.toggleMurabbas = async function (id) {
+      const el = document.getElementById('mtags_' + id);
+      if (!el) return;
+      if (el.style.display !== 'none') {
+        el.style.display = 'none';
+        return;
+      }
+      el.style.display = 'flex';
+      if (loadedMurabbasCache[id]) {
+        renderLazyMurabbaTags(id, loadedMurabbasCache[id]);
+        return;
+      }
+      el.innerHTML = `<span style="font-size:12px;color:#0d63b0;font-weight:700;">⏳ Loading Murabbas...</span>`;
+      try {
+        const snap = await db.ref(`mouzas/${id}/murabbas`).once('value');
+        const val = snap.val() || {};
+        loadedMurabbasCache[id] = val;
+        renderLazyMurabbaTags(id, val);
+      } catch (err) {
+        el.innerHTML = `<span style="font-size:12px;color:#dc2626;">Error loading murabbas.</span>`;
+      }
+    };
+    window.deleteMurabba = async function (chakId, mKey, mName) {
+      if (!confirm(`Delete Murabba ${mName} from Chak ${chakId}?`)) return;
+      await db.ref(`mouzas/${chakId}/murabbas/${mKey}`).remove();
+      if (loadedMurabbasCache[chakId]) delete loadedMurabbasCache[chakId][mKey];
+      const snap = await db.ref(`mouzas/${chakId}/murabbas`).once('value');
+      const fresh = snap.val() || {};
+      loadedMurabbasCache[chakId] = fresh;
+      const nowTs = Date.now();
+      await db.ref(`mouzas/${chakId}/updatedAt`).set(nowTs);
+      await db.ref(`mouzas/__index__/${chakId}`).update({ count: Object.keys(fresh).length, killaCount: countMurabbasKillas(fresh), updatedAt: nowTs });
+      renderLazyMurabbaTags(chakId, fresh);
+      showToast(`Deleted Murabba ${mName}`);
+    };
+    window.deleteChak = async function (id) {
+      if (!confirm(`Delete entire Chak ${id} from Cloud?`)) return;
+      await db.ref(`mouzas/${id}`).remove();
+      await db.ref(`mouzas/__index__/${id}`).remove();
+      delete loadedMurabbasCache[id];
+      showToast(`Chak ${id} deleted`);
+    };
+
+    // ==================== TAB 4: BROADCAST POSTS (LIKES + COMMENTS + CASCADE DELETE) ====================
+    document.getElementById('postForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const title = document.getElementById('postTitleInput').value.trim();
+      const message = document.getElementById('postMsgInput').value.trim();
+      if (!title || !message) return;
+      const btn = document.getElementById('publishPostBtn');
+      btn.disabled = true; btn.textContent = 'Publishing...';
+      try {
+        const nowTs = Date.now();
+        const postId = 'p_' + nowTs + '_' + Math.random().toString(36).slice(2, 6);
+        const adminBy = (auth && auth.currentUser && auth.currentUser.displayName) ? auth.currentUser.displayName : 'Qilla Track Admin';
+        await db.ref('announcements/' + postId).set({
+          id: postId,
+          title,
+          message,
+          by: adminBy,
+          createdAt: nowTs,
+          likes: {},
+          comments: {}
+        });
+        document.getElementById('postForm').reset();
+        showToast('🚀 Post published to all clients!');
+      } catch (err) {
+        showToast('Error publishing post: ' + (err.message || ''));
+      } finally {
+        btn.disabled = false; btn.textContent = "🚀 Publish to All Clients' Notification Bar";
+      }
+    });
+
+    function renderAdminPosts() {
+      const box = document.getElementById('adminPostsList');
+      const entries = Object.entries(allAnnouncements)
+        .filter(([, p]) => p && typeof p === 'object')
+        .sort((a, b) => (Number(b[1].createdAt) || 0) - (Number(a[1].createdAt) || 0));
+
+      if (!entries.length) {
+        box.innerHTML = `<div style="color:#64748b;font-size:13px;">Abhi koi broadcast post publish nahi ki gayi. Upar se pehli post publish karein!</div>`;
+        return;
+      }
+
+      box.innerHTML = entries.map(([pid, p]) => {
+        const likesObj = (p.likes && typeof p.likes === 'object') ? p.likes : {};
+        const likeNames = Object.values(likesObj).map(x => x && x.name ? x.name : 'Client');
+        const commentsObj = (p.comments && typeof p.comments === 'object') ? p.comments : {};
+        const cEntries = Object.entries(commentsObj)
+          .filter(([, c]) => c && typeof c === 'object')
+          .sort((a, b) => (Number(a[1].createdAt) || 0) - (Number(b[1].createdAt) || 0));
+        const dt = p.createdAt ? new Date(p.createdAt).toLocaleString() : '--';
+        const safePidJs = pid.replace(/'/g, "\\'");
+
+        return `
+          <div class="post-adm-card">
+            <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap;margin-bottom:6px;">
+              <div>
+                <div style="font-size:15px;font-weight:800;color:#0f172a;">📢 ${escHtml(p.title || 'Post')}</div>
+                <div style="font-size:11px;color:#64748b;">Published: ${dt} • by ${escHtml(p.by || 'Qilla Track Admin')}</div>
+              </div>
+              <button class="btn btn-red btn-sm" onclick="deleteAdminPost('${safePidJs}')">🗑️ Delete Post (+ Likes &amp; Comments)</button>
+            </div>
+            <div style="font-size:13.5px;color:#1e293b;white-space:pre-wrap;line-height:1.55;background:#f8fafc;padding:10px 12px;border-radius:10px;margin:8px 0;">${escHtml(p.message || '')}</div>
+            <div style="font-size:12px;color:#475569;font-weight:700;">
+              ❤️ Likes: <b style="color:#dc2626;">${likeNames.length}</b> ${likeNames.length ? `<span style="font-weight:500;color:#64748b;">(${escHtml(likeNames.slice(0, 8).join(', '))}${likeNames.length > 8 ? ' +' + (likeNames.length - 8) + ' more' : ''})</span>` : ''}
+              &nbsp;•&nbsp; 💬 Comments: <b style="color:#0d63b0;">${cEntries.length}</b>
+            </div>
+            ${cEntries.length ? `
+              <div class="post-adm-comments">
+                ${cEntries.map(([cid, c]) => `
+                  <div class="post-adm-cmt">
+                    <div>
+                      <b style="color:#0d63b0;">${escHtml(c.userName || 'Client')}</b>
+                      <span style="color:#94a3b8;font-size:10.5px;margin-left:5px;">${c.createdAt ? new Date(c.createdAt).toLocaleString() : ''}</span>
+                      <div style="color:#1e293b;margin-top:2px;">${escHtml(c.text || '')}</div>
+                    </div>
+                    <button class="btn btn-light btn-sm" style="padding:3px 7px;font-size:11px;color:#dc2626;" title="Delete comment" onclick="deleteSingleComment('${safePidJs}','${cid.replace(/'/g, "\\'")}')">✕</button>
+                  </div>
+                `).join('')}
+              </div>
+            ` : ''}
+          </div>
+        `;
+      }).join('');
+    }
+
+    window.deleteAdminPost = async function (pid) {
+      if (!confirm('Delete this Post? Is post ke tamam Likes aur Comments bhi foran sab clients ke mobile se delete ho jayenge!')) return;
+      await db.ref('announcements/' + pid).remove();
+      showToast('🗑️ Post, Likes & Comments deleted immediately!');
+    };
+
+    window.deleteSingleComment = async function (pid, cid) {
+      if (!confirm('Delete this comment?')) return;
+      await db.ref(`announcements/${pid}/comments/${cid}`).remove();
+      showToast('Comment deleted');
+    };
+  </script>
+</body>
+</html>
