@@ -1,0 +1,61 @@
+{
+  "rules": {
+    "mouzas": {
+      ".read": true,
+      ".write": "auth != null && auth.token.email.toLowerCase() == 'qillatrack@gmail.com'"
+    },
+    "users": {
+      ".read": "auth != null && auth.token.email.toLowerCase() == 'qillatrack@gmail.com'",
+      ".write": "auth != null && auth.token.email.toLowerCase() == 'qillatrack@gmail.com'",
+      "$userKey": {
+        ".read": "auth != null && (auth.token.email.toLowerCase() == 'qillatrack@gmail.com' || (data.child('email').isString() && data.child('email').val().toLowerCase() == auth.token.email.toLowerCase()) || $userKey == auth.token.email.toLowerCase().replace('.', '_').replace('@', '_').replace('+', '_').replace('-', '_'))",
+        "lastSeen": {
+          ".write": "auth != null && (auth.token.email.toLowerCase() == 'qillatrack@gmail.com' || $userKey == auth.token.email.toLowerCase().replace('.', '_').replace('@', '_').replace('+', '_').replace('-', '_'))"
+        },
+        "devices": {
+          "$devId": {
+            ".write": "auth != null && (auth.token.email.toLowerCase() == 'qillatrack@gmail.com' || ($userKey == auth.token.email.toLowerCase().replace('.', '_').replace('@', '_').replace('+', '_').replace('-', '_') && newData.exists() && newData.child('blocked').val() == false && (!data.exists() || data.child('blocked').val() != true)))",
+            "lastSeen": {
+              ".write": "auth != null && (auth.token.email.toLowerCase() == 'qillatrack@gmail.com' || ($userKey == auth.token.email.toLowerCase().replace('.', '_').replace('@', '_').replace('+', '_').replace('-', '_') && data.parent().child('blocked').val() != true))"
+            }
+          }
+        },
+        "notifications": {
+          ".write": "auth != null && (auth.token.email.toLowerCase() == 'qillatrack@gmail.com' || $userKey == auth.token.email.toLowerCase().replace('.', '_').replace('@', '_').replace('+', '_').replace('-', '_'))"
+        },
+        "girdawariPinHash": {
+          ".write": "auth != null && (auth.token.email.toLowerCase() == 'qillatrack@gmail.com' || $userKey == auth.token.email.toLowerCase().replace('.', '_').replace('@', '_').replace('+', '_').replace('-', '_'))"
+        },
+        "girdawariPin": {
+          ".write": "auth != null && (auth.token.email.toLowerCase() == 'qillatrack@gmail.com' || $userKey == auth.token.email.toLowerCase().replace('.', '_').replace('@', '_').replace('+', '_').replace('-', '_'))"
+        },
+        "pinHash": {
+          ".write": "auth != null && (auth.token.email.toLowerCase() == 'qillatrack@gmail.com' || $userKey == auth.token.email.toLowerCase().replace('.', '_').replace('@', '_').replace('+', '_').replace('-', '_'))"
+        },
+        "pin": {
+          ".write": "auth != null && (auth.token.email.toLowerCase() == 'qillatrack@gmail.com' || $userKey == auth.token.email.toLowerCase().replace('.', '_').replace('@', '_').replace('+', '_').replace('-', '_'))"
+        }
+      }
+    },
+    "pendingRequests": {
+      ".read": "auth != null && auth.token.email.toLowerCase() == 'qillatrack@gmail.com'",
+      ".write": "auth != null && auth.token.email.toLowerCase() == 'qillatrack@gmail.com'"
+    },
+    "announcements": {
+      ".read": "auth != null",
+      ".write": "auth != null && auth.token.email.toLowerCase() == 'qillatrack@gmail.com'",
+      "$postId": {
+        "likes": {
+          "$userKey": {
+            ".write": "auth != null && (auth.token.email.toLowerCase() == 'qillatrack@gmail.com' || $userKey == auth.token.email.toLowerCase().replace('.', '_').replace('@', '_').replace('+', '_').replace('-', '_'))"
+          }
+        },
+        "comments": {
+          "$commentId": {
+            ".write": "auth != null && (auth.token.email.toLowerCase() == 'qillatrack@gmail.com' || (!data.exists() && newData.exists() && root.child('announcements').child($postId).exists() && newData.child('userKey').val() == auth.token.email.toLowerCase().replace('.', '_').replace('@', '_').replace('+', '_').replace('-', '_')))"
+          }
+        }
+      }
+    }
+  }
+}
